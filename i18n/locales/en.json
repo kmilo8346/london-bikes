@@ -11,6 +11,10 @@
     "searchPlaceholder": "Search station by name",
     "allStations": "All stations",
     "empty": "No stations found",
+    "emptySearchHint": "Try a different station name.",
+    "clearSearch": "Clear search",
+    "emptyTitle": "No stations yet",
+    "emptyHint": "Station data is updated periodically. Please check back in a few minutes.",
     "loginCta": "Log in to plan a trip",
     "availabilityNote": "Illustrative availability",
     "loading": "Loading stations…",
@@ -28,6 +32,9 @@
   },
   "loading": {
     "default": "Loading…"
+  },
+  "empty": {
+    "title": "No data to display"
   },
   "error": {
     "title": "Data could not be loaded",

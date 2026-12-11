@@ -6,11 +6,13 @@ const route = useRoute()
 const search = ref('')
 const loading = ref(true)
 const error = ref(false)
-const selectedId = ref<string | null>(MOCK_STATIONS[0]?.id ?? null)
+const stations = ref<Station[]>([])
+const selectedId = ref<string | null>(null)
 
 // Simula la carga del servidor; reemplazar cuando exista el API real
-// ?error=1 fuerza un fallo en la primera carga para probar el estado de error
+// ?error=1 fuerza un fallo y ?empty=1 una respuesta vacía en la primera carga
 let simulateFailure = route.query.error === '1'
+let simulateEmpty = route.query.empty === '1'
 
 function loadStations() {
   loading.value = true
@@ -18,7 +20,10 @@ function loadStations() {
   setTimeout(() => {
     loading.value = false
     error.value = simulateFailure
+    stations.value = simulateFailure || simulateEmpty ? [] : MOCK_STATIONS
+    selectedId.value = stations.value[0]?.id ?? null
     simulateFailure = false
+    simulateEmpty = false
   }, 900)
 }
 
@@ -26,8 +31,8 @@ onMounted(loadStations)
 
 const filteredStations = computed(() => {
   const query = search.value.trim().toLowerCase()
-  if (!query) return MOCK_STATIONS
-  return MOCK_STATIONS.filter(s => s.name.toLowerCase().includes(query))
+  if (!query) return stations.value
+  return stations.value.filter(s => s.name.toLowerCase().includes(query))
 })
 
 function onSelect(station: Station) {
@@ -60,6 +65,20 @@ function onSelect(station: Station) {
             :message="$t('explorer.loadErrorHint')"
             @retry="loadStations"
           />
+          <AppEmpty
+            v-else-if="stations.length === 0"
+            :title="$t('explorer.emptyTitle')"
+            :message="$t('explorer.emptyHint')"
+          >
+            <UButton
+              variant="outline"
+              color="neutral"
+              icon="i-lucide-refresh-cw"
+              @click="loadStations"
+            >
+              {{ $t('error.retry') }}
+            </UButton>
+          </AppEmpty>
           <template v-else>
             <StationCard
               v-for="station in filteredStations"
@@ -68,9 +87,16 @@ function onSelect(station: Station) {
               :selected="station.id === selectedId"
               @select="onSelect(station)"
             />
-            <p v-if="filteredStations.length === 0" class="text-sm text-dimmed">
-              {{ $t('explorer.empty') }}
-            </p>
+            <AppEmpty
+              v-if="filteredStations.length === 0"
+              icon="i-lucide-search-x"
+              :title="$t('explorer.empty')"
+              :message="$t('explorer.emptySearchHint')"
+            >
+              <UButton variant="link" color="neutral" @click="search = ''">
+                {{ $t('explorer.clearSearch') }}
+              </UButton>
+            </AppEmpty>
           </template>
         </div>
         <div class="border-t border-default px-5 py-4">
@@ -82,7 +108,7 @@ function onSelect(station: Station) {
       </aside>
       <div class="relative min-w-0 flex-1">
         <StationsMap
-          :stations="loading || error ? [] : MOCK_STATIONS"
+          :stations="stations"
           :selected-id="selectedId"
           class="h-full w-full"
           @select="onSelect"
