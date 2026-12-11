@@ -2,8 +2,27 @@
 import { MOCK_STATIONS } from '~/data/mock-stations'
 import type { Station } from '#shared/types/station'
 
+const route = useRoute()
 const search = ref('')
+const loading = ref(true)
+const error = ref(false)
 const selectedId = ref<string | null>(MOCK_STATIONS[0]?.id ?? null)
+
+// Simula la carga del servidor; reemplazar cuando exista el API real
+// ?error=1 fuerza un fallo en la primera carga para probar el estado de error
+let simulateFailure = route.query.error === '1'
+
+function loadStations() {
+  loading.value = true
+  error.value = false
+  setTimeout(() => {
+    loading.value = false
+    error.value = simulateFailure
+    simulateFailure = false
+  }, 900)
+}
+
+onMounted(loadStations)
 
 const filteredStations = computed(() => {
   const query = search.value.trim().toLowerCase()
@@ -32,16 +51,27 @@ function onSelect(station: Station) {
           <p class="mt-3 text-sm text-dimmed">Todas las estaciones</p>
         </div>
         <div class="flex-1 space-y-3 overflow-y-auto px-5 py-4">
-          <StationCard
-            v-for="station in filteredStations"
-            :key="station.id"
-            :station="station"
-            :selected="station.id === selectedId"
-            @select="onSelect(station)"
+          <template v-if="loading">
+            <StationCardSkeleton v-for="i in 5" :key="i" />
+          </template>
+          <AppError
+            v-else-if="error"
+            title="No se pudieron cargar las estaciones"
+            message="Inténtalo de nuevo en unos segundos."
+            @retry="loadStations"
           />
-          <p v-if="filteredStations.length === 0" class="text-sm text-dimmed">
-            No se encontraron estaciones
-          </p>
+          <template v-else>
+            <StationCard
+              v-for="station in filteredStations"
+              :key="station.id"
+              :station="station"
+              :selected="station.id === selectedId"
+              @select="onSelect(station)"
+            />
+            <p v-if="filteredStations.length === 0" class="text-sm text-dimmed">
+              No se encontraron estaciones
+            </p>
+          </template>
         </div>
         <div class="border-t border-default px-5 py-4">
           <UButton block size="lg" color="primary">
@@ -50,12 +80,17 @@ function onSelect(station: Station) {
           <p class="mt-2 text-xs italic text-dimmed">Disponibilidad ilustrativa</p>
         </div>
       </aside>
-      <StationsMap
-        :stations="MOCK_STATIONS"
-        :selected-id="selectedId"
-        class="min-w-0 flex-1"
-        @select="onSelect"
-      />
+      <div class="relative min-w-0 flex-1">
+        <StationsMap
+          :stations="loading || error ? [] : MOCK_STATIONS"
+          :selected-id="selectedId"
+          class="h-full w-full"
+          @select="onSelect"
+        />
+        <div v-if="loading" class="absolute inset-0 z-10 grid place-items-center bg-default/50">
+          <AppLoading label="Cargando estaciones…" />
+        </div>
+      </div>
     </div>
   </div>
 </template>
