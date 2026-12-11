@@ -2,17 +2,18 @@
 import * as maplibregl from 'maplibre-gl'
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import type { Station } from '#shared/types/station'
+import type { MapBounds, Station } from '#shared/types/station'
 
 maplibregl.setWorkerUrl(maplibreWorkerUrl)
 
 const props = defineProps<{
   stations: Station[]
-  selectedId: string | null
+  selectedId: number | null
 }>()
 
 const emit = defineEmits<{
   select: [station: Station]
+  boundsChange: [bounds: MapBounds]
 }>()
 
 const LONDON_CENTER: [number, number] = [-0.115, 51.512]
@@ -28,13 +29,15 @@ const BIKE_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fi
 
 let map: maplibregl.Map | null = null
 let popup: maplibregl.Popup | null = null
-const markers = new Map<string, maplibregl.Marker>()
+const markers = new Map<number, maplibregl.Marker>()
 
 function popupHtml(station: Station): string {
   return `<span class="popup-name">${station.name}</span><span class="popup-detail">${t('station.bikes', station.nbBikes)} · ${t('station.docks', station.nbEmptyDocks)}</span>`
 }
 
-function applySelection(id: string | null) {
+// fly=false refreshes highlight and popup in place — used when the station
+// data reloads so the camera stays exactly where the user left it.
+function applySelection(id: number | null, fly = true) {
   if (!map || !popup) return
   for (const [stationId, marker] of markers) {
     marker.getElement().classList.toggle('is-selected', stationId === id)
@@ -44,7 +47,9 @@ function applySelection(id: string | null) {
     popup.remove()
     return
   }
-  map.flyTo({ center: [station.long, station.lat], zoom: Math.max(map.getZoom(), 13.5), speed: 1.4 })
+  if (fly) {
+    map.flyTo({ center: [station.long, station.lat], zoom: Math.max(map.getZoom(), 13.5), speed: 1.4 })
+  }
   popup.setLngLat([station.long, station.lat]).setHTML(popupHtml(station)).addTo(map)
 }
 
@@ -70,12 +75,16 @@ function locate() {
   })
 }
 
-watch(() => props.stations, () => {
-  rebuildMarkers()
-  applySelection(props.selectedId)
+// Periodic availability reloads deliver the same ids, so pins are rebuilt
+// only when the station set actually changes.
+watch(() => props.stations, (stations) => {
+  if (stations.length !== markers.size || stations.some(s => !markers.has(s.id))) {
+    rebuildMarkers()
+  }
+  applySelection(props.selectedId, false)
 })
 
-watch(() => props.selectedId, applySelection)
+watch(() => props.selectedId, id => applySelection(id))
 
 watch(styleUrl, (url) => {
   map?.setStyle(url)
@@ -87,15 +96,23 @@ function onEl(el: Element | ComponentPublicInstance | null) {
   }
 }
 
+function emitBounds() {
+  if (!map) return
+  const b = map.getBounds()
+  emit('boundsChange', { north: b.getNorth(), south: b.getSouth(), east: b.getEast(), west: b.getWest() })
+}
+
 function initMap(el: HTMLElement) {
   map = new maplibregl.Map({
     container: el,
     style: styleUrl.value,
     center: LONDON_CENTER,
-    zoom: 13,
+    zoom: 15,
     attributionControl: { compact: true }
   })
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right')
+  map.once('load', emitBounds)
+  map.on('moveend', emitBounds)
   popup = new maplibregl.Popup({ closeButton: false, offset: 24, maxWidth: '260px', className: 'station-popup' })
   rebuildMarkers()
   applySelection(props.selectedId)

@@ -1,38 +1,52 @@
 <script setup lang="ts">
-import { MOCK_STATIONS } from '~/data/mock-stations'
-import type { Station } from '#shared/types/station'
+import type { MapBounds, Station, StationsEnvelope } from '#shared/types/station'
 
-const route = useRoute()
 const search = ref('')
 const loading = ref(true)
 const error = ref(false)
 const stations = ref<Station[]>([])
-const selectedId = ref<string | null>(null)
+const selectedId = ref<number | null>(null)
+const bounds = ref<MapBounds | null>(null)
 
-// Simula la carga del servidor; reemplazar cuando exista el API real
-// ?error=1 fuerza un fallo y ?empty=1 una respuesta vacía en la primera carga
-let simulateFailure = route.query.error === '1'
-let simulateEmpty = route.query.empty === '1'
-
-function loadStations() {
+async function loadStations() {
   loading.value = true
   error.value = false
-  setTimeout(() => {
+  try {
+    const res = await $fetch<StationsEnvelope>('/api/stations')
+    stations.value = res.data
+  } catch {
+    error.value = true
+  } finally {
     loading.value = false
-    error.value = simulateFailure
-    stations.value = simulateFailure || simulateEmpty ? [] : MOCK_STATIONS
-    selectedId.value = stations.value[0]?.id ?? null
-    simulateFailure = false
-    simulateEmpty = false
-  }, 900)
+  }
 }
 
-onMounted(loadStations)
+// Background availability refresh: keeps selection, map position and scroll.
+// A failed poll keeps the last known data — the next tick retries.
+async function refreshStations() {
+  try {
+    const res = await $fetch<StationsEnvelope>('/api/stations')
+    stations.value = res.data
+  } catch {
+    // silent: stale availability is better than blanking the view
+  }
+}
 
-const filteredStations = computed(() => {
+let timer: ReturnType<typeof setInterval> | undefined
+onMounted(() => {
+  loadStations()
+  timer = setInterval(refreshStations, 60_000)
+})
+onBeforeUnmount(() => clearInterval(timer))
+
+const isSearching = computed(() => search.value.trim().length > 0)
+
+const listStations = computed(() => {
   const query = search.value.trim().toLowerCase()
-  if (!query) return stations.value
-  return stations.value.filter(s => s.name.toLowerCase().includes(query))
+  if (query) return stations.value.filter(s => s.name.toLowerCase().includes(query))
+  const b = bounds.value
+  if (!b) return stations.value
+  return stations.value.filter(s => s.lat >= b.south && s.lat <= b.north && s.long >= b.west && s.long <= b.east)
 })
 
 function onSelect(station: Station) {
@@ -45,7 +59,7 @@ function onSelect(station: Station) {
     <AppHeader />
     <div class="flex min-h-0 flex-1">
       <aside class="flex w-[340px] shrink-0 flex-col border-r border-default">
-        <div class="border-b border-default px-5 pb-4 pt-5">
+        <div class="border-b border-default px-5 pb-3 pt-5">
           <h1 class="text-xl font-extrabold text-highlighted">{{ $t('explorer.title') }}</h1>
           <UInput
             v-model="search"
@@ -53,9 +67,16 @@ function onSelect(station: Station) {
             :placeholder="$t('explorer.searchPlaceholder')"
             class="mt-3 w-full"
           />
-          <p class="mt-3 text-sm text-dimmed">{{ $t('explorer.allStations') }}</p>
+          <div class="mt-4 flex items-center justify-between">
+            <span class="text-sm text-muted">
+              {{ isSearching ? $t('explorer.results') : $t('explorer.inThisArea') }}
+            </span>
+            <span class="rounded-full bg-success/10 px-2.5 py-0.5 text-xs font-semibold text-success">
+              {{ listStations.length }}
+            </span>
+          </div>
         </div>
-        <div class="flex-1 space-y-3 overflow-y-auto px-5 py-4">
+        <div class="flex-1 space-y-3 overflow-y-auto px-5 pb-4 pt-3">
           <template v-if="loading">
             <StationCardSkeleton v-for="i in 5" :key="i" />
           </template>
@@ -81,19 +102,19 @@ function onSelect(station: Station) {
           </AppEmpty>
           <template v-else>
             <StationCard
-              v-for="station in filteredStations"
+              v-for="station in listStations"
               :key="station.id"
               :station="station"
               :selected="station.id === selectedId"
               @select="onSelect(station)"
             />
             <AppEmpty
-              v-if="filteredStations.length === 0"
-              icon="i-lucide-search-x"
+              v-if="listStations.length === 0"
+              :icon="isSearching ? 'i-lucide-search-x' : 'i-lucide-map'"
               :title="$t('explorer.empty')"
-              :message="$t('explorer.emptySearchHint')"
+              :message="isSearching ? $t('explorer.emptySearchHint') : $t('explorer.emptyAreaHint')"
             >
-              <UButton variant="link" color="neutral" @click="search = ''">
+              <UButton v-if="isSearching" variant="link" color="neutral" @click="search = ''">
                 {{ $t('explorer.clearSearch') }}
               </UButton>
             </AppEmpty>
@@ -112,6 +133,7 @@ function onSelect(station: Station) {
           :selected-id="selectedId"
           class="h-full w-full"
           @select="onSelect"
+          @bounds-change="bounds = $event"
         />
         <div v-if="loading" class="absolute inset-0 z-10 grid place-items-center bg-default/50">
           <AppLoading :label="$t('explorer.loading')" />

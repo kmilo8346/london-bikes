@@ -1,5 +1,5 @@
 export interface Station {
-  id: string
+  id: number
   name: string
   lat: number
   long: number
@@ -11,4 +11,19 @@ export interface Station {
   nbEBikes: number
   nbEmptyDocks: number
   nbDocks: number
+}
+
+// Visible area of the map viewport, used to filter the station list.
+export interface MapBounds {
+  north: number
+  south: number
+  east: number
+  west: number
+}
+
+export interface StationsEnvelope {
+  data: Station[]
+  metaData: {
+    totalCount: number
+  }
 }
