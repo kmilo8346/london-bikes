@@ -1,75 +1,60 @@
-# Nuxt Minimal Starter
+# London Bikes
 
-Look at the [Nuxt documentation](https://nuxt.com/docs/getting-started/introduction) to learn more.
+Nuxt 4 app that shows live Santander Cycles availability in London and helps a
+registered user plan a ride, suggesting stations to pick up and dock a bike with
+a fill-risk indicator.
 
-## Setup
+Live: https://london-bikes-production.up.railway.app
 
-Make sure to install dependencies:
+## Run locally
+
+Requirements: Node 24+, pnpm 12+, Docker (for local Postgres).
 
 ```bash
-# npm
-npm install
-
-# pnpm
 pnpm install
-
-# yarn
-yarn install
-
-# bun
-bun install
+pnpm dev        # starts Postgres (docker compose) + Nuxt on :3000
+pnpm test       # unit + integration tests (vitest, uses the docker DB)
+pnpm lint
+pnpm type-check
 ```
 
-## Development Server
+`pnpm dev` auto-starts the Postgres container and waits for it to be healthy.
+If `DATABASE_URL` is unset it points to the local container; copy
+`.env.example` to `.env` to override.
 
-Start the development server on `http://localhost:3000`:
+Useful DB commands:
 
 ```bash
-# npm
-npm run dev
-
-# pnpm
-pnpm dev
-
-# yarn
-yarn dev
-
-# bun
-bun run dev
+pnpm migrate              # apply pending migrations (also runs on deploy)
+pnpm prisma migrate dev   # create a new migration from schema changes
+pnpm prisma studio        # DB GUI
 ```
 
-## Production
+## Architecture
 
-Build the application for production:
-
-```bash
-# npm
-npm run build
-
-# pnpm
-pnpm build
-
-# yarn
-yarn build
-
-# bun
-bun run build
+```
+app/        Nuxt pages, components, Pinia stores
+server/
+  api/        Nitro routes
+  services/   business logic (feed sync, trip planning)
+  tasks/      periodic TfL feed fetch
+  database/   Prisma client (generated) + migrations
+shared/     types + pure functions shared front/back (distance, risk model)
+tests/      vitest: unit (pure functions) + integration (routes vs real DB)
+prisma/     schema + migrations
+scripts/    dev tooling (auto-start Postgres)
 ```
 
-Locally preview production build:
+Data source: TfL `livecyclehireupdates.xml`, fetched server-side every ~60s and
+snapshotted into Postgres for the risk model.
 
-```bash
-# npm
-npm run preview
+## CI/CD
 
-# pnpm
-pnpm preview
+GitHub Actions (`.github/workflows/ci.yml`) on every PR and push to `main`:
+lint, type-check, tests and build against a real Postgres service container.
+Railway auto-deploys `main` after CI passes ("Wait for CI"), running
+`pnpm migrate && node .output/server/index.mjs` on startup.
 
-# yarn
-yarn preview
+## AI usage
 
-# bun
-bun run preview
-```
-
-Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
+Built with Devin (Cognition) for scaffolding, implementation and review.
