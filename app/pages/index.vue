@@ -41,14 +41,14 @@ function onSelect(station: Station) {
     <div class="flex min-h-0 flex-1">
       <aside class="flex w-[340px] shrink-0 flex-col border-r border-default">
         <div class="border-b border-default px-5 pb-4 pt-5">
-          <h1 class="text-xl font-extrabold text-highlighted">Estaciones en Londres</h1>
+          <h1 class="text-xl font-extrabold text-highlighted">{{ $t('explorer.title') }}</h1>
           <UInput
             v-model="search"
             icon="i-lucide-search"
-            placeholder="Buscar estación por nombre"
+            :placeholder="$t('explorer.searchPlaceholder')"
             class="mt-3 w-full"
           />
-          <p class="mt-3 text-sm text-dimmed">Todas las estaciones</p>
+          <p class="mt-3 text-sm text-dimmed">{{ $t('explorer.allStations') }}</p>
         </div>
         <div class="flex-1 space-y-3 overflow-y-auto px-5 py-4">
           <template v-if="loading">
@@ -56,8 +56,8 @@ function onSelect(station: Station) {
           </template>
           <AppError
             v-else-if="error"
-            title="No se pudieron cargar las estaciones"
-            message="Inténtalo de nuevo en unos segundos."
+            :title="$t('explorer.loadError')"
+            :message="$t('explorer.loadErrorHint')"
             @retry="loadStations"
           />
           <template v-else>
@@ -69,15 +69,15 @@ function onSelect(station: Station) {
               @select="onSelect(station)"
             />
             <p v-if="filteredStations.length === 0" class="text-sm text-dimmed">
-              No se encontraron estaciones
+              {{ $t('explorer.empty') }}
             </p>
           </template>
         </div>
         <div class="border-t border-default px-5 py-4">
           <UButton block size="lg" color="primary">
-            Inicia sesión para planificar
+            {{ $t('explorer.loginCta') }}
           </UButton>
-          <p class="mt-2 text-xs italic text-dimmed">Disponibilidad ilustrativa</p>
+          <p class="mt-2 text-xs italic text-dimmed">{{ $t('explorer.availabilityNote') }}</p>
         </div>
       </aside>
       <div class="relative min-w-0 flex-1">
@@ -88,7 +88,7 @@ function onSelect(station: Station) {
           @select="onSelect"
         />
         <div v-if="loading" class="absolute inset-0 z-10 grid place-items-center bg-default/50">
-          <AppLoading label="Cargando estaciones…" />
+          <AppLoading :label="$t('explorer.loading')" />
         </div>
       </div>
     </div>

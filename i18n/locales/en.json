@@ -1,0 +1,36 @@
+{
+  "app": {
+    "title": "London en bici"
+  },
+  "header": {
+    "login": "Log in",
+    "signup": "Sign up"
+  },
+  "explorer": {
+    "title": "Stations in London",
+    "searchPlaceholder": "Search station by name",
+    "allStations": "All stations",
+    "empty": "No stations found",
+    "loginCta": "Log in to plan a trip",
+    "availabilityNote": "Illustrative availability",
+    "loading": "Loading stations…",
+    "loadError": "Stations could not be loaded",
+    "loadErrorHint": "Please try again in a few seconds."
+  },
+  "station": {
+    "standard": "0 standard | {n} standard | {n} standard",
+    "electric": "0 e-bikes | {n} e-bike | {n} e-bikes",
+    "bikes": "0 bikes | {n} bike | {n} bikes",
+    "docks": "0 free docks | {n} free dock | {n} free docks"
+  },
+  "map": {
+    "locate": "Use my location"
+  },
+  "loading": {
+    "default": "Loading…"
+  },
+  "error": {
+    "title": "Data could not be loaded",
+    "retry": "Retry"
+  }
+}

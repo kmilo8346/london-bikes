@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Station } from '#shared/types/station'
 
-const props = defineProps<{
+defineProps<{
   station: Station
   selected?: boolean
 }>()
@@ -9,8 +9,6 @@ const props = defineProps<{
 defineEmits<{
   select: []
 }>()
-
-const eBikesLabel = computed(() => `${props.station.nbEBikes} ${props.station.nbEBikes === 1 ? 'eléctrica' : 'eléctricas'}`)
 </script>
 
 <template>
@@ -26,11 +24,11 @@ const eBikesLabel = computed(() => `${props.station.nbEBikes} ${props.station.nb
       <p class="truncate font-bold text-highlighted">{{ station.name }}</p>
       <p class="mt-1.5 flex items-center gap-1.5 whitespace-nowrap text-sm text-muted">
         <UIcon name="i-lucide-bike" class="size-4 shrink-0" />
-        {{ station.nbStandardBikes }} normales · {{ eBikesLabel }}
+        {{ $t('station.standard', station.nbStandardBikes) }} · {{ $t('station.electric', station.nbEBikes) }}
       </p>
       <p class="mt-0.5 flex items-center gap-1.5 whitespace-nowrap text-sm text-muted">
         <UIcon name="i-lucide-anchor" class="size-4 shrink-0" />
-        {{ station.nbEmptyDocks }} anclajes libres
+        {{ $t('station.docks', station.nbEmptyDocks) }}
       </p>
     </div>
     <UIcon name="i-lucide-chevron-right" class="size-5 shrink-0 text-dimmed" />
