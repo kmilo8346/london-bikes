@@ -11,6 +11,10 @@
     "searchPlaceholder": "Buscar estación por nombre",
     "allStations": "Todas las estaciones",
     "empty": "No se encontraron estaciones",
+    "emptySearchHint": "Prueba con otro nombre de estación.",
+    "clearSearch": "Limpiar búsqueda",
+    "emptyTitle": "Aún no hay estaciones",
+    "emptyHint": "La información se actualiza periódicamente. Vuelve a intentarlo en unos minutos.",
     "loginCta": "Inicia sesión para planificar",
     "availabilityNote": "Disponibilidad ilustrativa",
     "loading": "Cargando estaciones…",
@@ -28,6 +32,9 @@
   },
   "loading": {
     "default": "Cargando…"
+  },
+  "empty": {
+    "title": "No hay datos para mostrar"
   },
   "error": {
     "title": "No se pudieron cargar los datos",
