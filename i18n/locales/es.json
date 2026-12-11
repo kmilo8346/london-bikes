@@ -9,14 +9,16 @@
   "explorer": {
     "title": "Estaciones en Londres",
     "searchPlaceholder": "Buscar estación por nombre",
-    "allStations": "Todas las estaciones",
+    "inThisArea": "En esta zona",
+    "results": "Resultados",
     "empty": "No se encontraron estaciones",
     "emptySearchHint": "Prueba con otro nombre de estación.",
+    "emptyAreaHint": "Amplía el zoom o mueve el mapa para ver más estaciones.",
     "clearSearch": "Limpiar búsqueda",
     "emptyTitle": "Aún no hay estaciones",
     "emptyHint": "La información se actualiza periódicamente. Vuelve a intentarlo en unos minutos.",
     "loginCta": "Inicia sesión para planificar",
-    "availabilityNote": "Disponibilidad ilustrativa",
+    "availabilityNote": "Disponibilidad actualizada cada minuto",
     "loading": "Cargando estaciones…",
     "loadError": "No se pudieron cargar las estaciones",
     "loadErrorHint": "Inténtalo de nuevo en unos segundos."

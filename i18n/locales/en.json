@@ -9,14 +9,16 @@
   "explorer": {
     "title": "Stations in London",
     "searchPlaceholder": "Search station by name",
-    "allStations": "All stations",
+    "inThisArea": "In this area",
+    "results": "Results",
     "empty": "No stations found",
     "emptySearchHint": "Try a different station name.",
+    "emptyAreaHint": "Zoom out or move the map to see more stations.",
     "clearSearch": "Clear search",
     "emptyTitle": "No stations yet",
     "emptyHint": "Station data is updated periodically. Please check back in a few minutes.",
     "loginCta": "Log in to plan a trip",
-    "availabilityNote": "Illustrative availability",
+    "availabilityNote": "Availability updated every minute",
     "loading": "Loading stations…",
     "loadError": "Stations could not be loaded",
     "loadErrorHint": "Please try again in a few seconds."
