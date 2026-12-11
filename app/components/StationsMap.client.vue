@@ -1,0 +1,199 @@
+<script setup lang="ts">
+import * as maplibregl from 'maplibre-gl'
+import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
+import 'maplibre-gl/dist/maplibre-gl.css'
+import type { Station } from '#shared/types/station'
+
+maplibregl.setWorkerUrl(maplibreWorkerUrl)
+
+const props = defineProps<{
+  stations: Station[]
+  selectedId: string | null
+}>()
+
+const emit = defineEmits<{
+  select: [station: Station]
+}>()
+
+const LONDON_CENTER: [number, number] = [-0.115, 51.512]
+const MAP_STYLES = {
+  light: 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
+  dark: 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json'
+} as const
+
+const colorMode = useColorMode()
+const styleUrl = computed(() => MAP_STYLES[colorMode.value === 'dark' ? 'dark' : 'light'])
+const BIKE_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="15" cy="5" r="1"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/></svg>'
+
+let map: maplibregl.Map | null = null
+let popup: maplibregl.Popup | null = null
+const markers = new Map<string, maplibregl.Marker>()
+
+function popupHtml(station: Station): string {
+  return `<span class="popup-name">${station.name}</span><span class="popup-detail">${station.nbBikes} bicicletas · ${station.nbEmptyDocks} anclajes libres</span>`
+}
+
+function applySelection(id: string | null) {
+  if (!map || !popup) return
+  for (const [stationId, marker] of markers) {
+    marker.getElement().classList.toggle('is-selected', stationId === id)
+  }
+  const station = props.stations.find(s => s.id === id)
+  if (!station) {
+    popup.remove()
+    return
+  }
+  map.flyTo({ center: [station.long, station.lat], zoom: Math.max(map.getZoom(), 13.5), speed: 1.4 })
+  popup.setLngLat([station.long, station.lat]).setHTML(popupHtml(station)).addTo(map)
+}
+
+function rebuildMarkers() {
+  if (!map) return
+  for (const marker of markers.values()) marker.remove()
+  markers.clear()
+  for (const station of props.stations) {
+    const el = document.createElement('button')
+    el.type = 'button'
+    el.className = 'station-pin'
+    el.setAttribute('aria-label', station.name)
+    el.innerHTML = `<span class="station-pin-shape">${BIKE_SVG}</span>`
+    el.addEventListener('click', () => emit('select', station))
+    markers.set(station.id, new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([station.long, station.lat]).addTo(map))
+  }
+}
+
+function locate() {
+  if (!map || !navigator.geolocation) return
+  navigator.geolocation.getCurrentPosition((position) => {
+    map?.flyTo({ center: [position.coords.longitude, position.coords.latitude], zoom: 15 })
+  })
+}
+
+watch(() => props.stations, () => {
+  rebuildMarkers()
+  applySelection(props.selectedId)
+})
+
+watch(() => props.selectedId, applySelection)
+
+watch(styleUrl, (url) => {
+  map?.setStyle(url)
+})
+
+function onEl(el: Element | ComponentPublicInstance | null) {
+  if (el instanceof HTMLElement && !map) {
+    initMap(el)
+  }
+}
+
+function initMap(el: HTMLElement) {
+  map = new maplibregl.Map({
+    container: el,
+    style: styleUrl.value,
+    center: LONDON_CENTER,
+    zoom: 13,
+    attributionControl: { compact: true }
+  })
+  map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right')
+  popup = new maplibregl.Popup({ closeButton: false, offset: 24, maxWidth: '260px', className: 'station-popup' })
+  rebuildMarkers()
+  applySelection(props.selectedId)
+}
+
+onBeforeUnmount(() => {
+  map?.remove()
+  map = null
+})
+</script>
+
+<template>
+  <div :ref="onEl" class="relative h-full w-full">
+    <UButton
+      class="absolute right-4 top-4 z-10 shadow-md"
+      color="neutral"
+      variant="outline"
+      icon="i-lucide-locate-fixed"
+      @click="locate"
+    >
+      Usar mi ubicación
+    </UButton>
+  </div>
+</template>
+
+<style>
+.station-pin {
+  width: 34px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.station-pin-shape {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  margin: 0 auto;
+  border-radius: 50% 50% 50% 0;
+  background: #0d9488;
+  box-shadow: 0 2px 6px rgb(15 23 42 / 0.35);
+  transform: rotate(-45deg);
+  transition: background-color 0.15s ease;
+}
+
+.station-pin:hover .station-pin-shape {
+  background: #0f766e;
+}
+
+.station-pin.is-selected .station-pin-shape {
+  background: #ef4444;
+}
+
+.station-pin-shape svg {
+  width: 15px;
+  height: 15px;
+  color: #ffffff;
+  transform: rotate(45deg);
+}
+
+.station-popup .maplibregl-popup-content {
+  padding: 10px 14px;
+  border-radius: 10px;
+  box-shadow: 0 6px 20px rgb(15 23 42 / 0.18);
+}
+
+.station-popup .popup-name {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.station-popup .popup-detail {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.station-popup .maplibregl-popup-tip {
+  border-top-color: #ffffff;
+}
+
+.dark .station-popup .maplibregl-popup-content {
+  background: #1e293b;
+}
+
+.dark .station-popup .popup-name {
+  color: #f1f5f9;
+}
+
+.dark .station-popup .popup-detail {
+  color: #94a3b8;
+}
+
+.dark .station-popup .maplibregl-popup-tip {
+  border-top-color: #1e293b;
+}
+</style>

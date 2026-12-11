@@ -26,6 +26,9 @@ logs
 /app/generated/prisma
 server/database/generated/
 
+# Diseño local (mockups Figma, no se commitean)
+diseno-figma/
+
 # Agent tooling (auto-installed by prisma package)
 .agents/
 .claude/
