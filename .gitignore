@@ -25,3 +25,9 @@ logs
 
 /app/generated/prisma
 server/database/generated/
+
+# Agent tooling (auto-installed by prisma package)
+.agents/
+.claude/
+.windsurf/
+skills-lock.json
