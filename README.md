@@ -45,8 +45,11 @@ prisma/     schema + migrations
 scripts/    dev tooling (auto-start Postgres)
 ```
 
-Data source: TfL `livecyclehireupdates.xml`, fetched server-side every ~60s and
-snapshotted into Postgres for the risk model.
+### Data source: BikePoint instead of the XML feed
+
+The brief asks for the [TfL `livecyclehireupdates.xml` feed](https://www.tfl.gov.uk/tfl/syndication/feeds/cycle-hire/livecyclehireupdates.xml), but that file stopped updating on 13 Nov 2026: TfL [migrated the Santander Cycles service](https://tfl.gov.uk/info-for/media/press-releases/2026/october/tfl-and-santander-to-make-bike-hire-quicker-and-easier-than-ever) ([newsroom release](https://tfl-newsroom.prgloo.com/news/tfl-and-santander-to-launch-brand-new-santander-cycles-app-with-major-upgrades-to-make-bike-hire-quicker-and-easier-than-ever)) between 13–17 Nov for their new app, and the XML has been frozen since.
+
+We therefore use the official [`api.tfl.gov.uk/BikePoint`](https://api.tfl.gov.uk/BikePoint) JSON feed instead — it covers every field the brief lists (`id`, `terminalName`, `name`, `lat`, `long`, status flags, bike/dock counts) and additionally exposes a **per-station `modified` timestamp**, which we store on each station and use to snapshot only real changes. It is fetched server-side every ~60s and snapshotted into Postgres for the risk model.
 
 ## CI/CD
 

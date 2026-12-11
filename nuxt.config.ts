@@ -14,6 +14,13 @@ export default defineNuxtConfig({
     }
   },
   css: ['~/assets/css/main.css'],
+  nitro: {
+    experimental: { tasks: true },
+    scheduledTasks: {
+      '* * * * *': ['feed:sync'],
+      '17 3 * * *': ['snapshots:prune']
+    }
+  },
   fonts: {
     families: [{ name: 'Nunito', provider: 'google', weights: [400, 500, 600, 700, 800, 900] }]
   },

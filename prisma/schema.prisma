@@ -19,3 +19,51 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 }
+
+// Single-row table (id = 1) that coordinates the TfL feed sync across
+// instances: lock lease + cooldown between runs.
+model FeedSyncState {
+  id          Int       @id @default(1)
+  lockedUntil DateTime? @map("locked_until")
+  nextSyncAt  DateTime  @default(now()) @map("next_sync_at")
+
+  @@map("feed_sync_state")
+}
+
+// Station identity + latest known availability: everything the map needs to
+// draw without joins. Upserted on every feed sync.
+model Station {
+  id              Int     @id
+  terminalName    String  @map("terminal_name")
+  name            String
+  lat             Float
+  long            Float
+  nbDocks         Int     @map("nb_docks")
+  installed       Boolean
+  temporary       Boolean
+  locked          Boolean
+  nbBikes         Int     @map("nb_bikes")
+  nbStandardBikes Int     @map("nb_standard_bikes")
+  nbEBikes        Int     @map("nb_e_bikes")
+  nbEmptyDocks    Int     @map("nb_empty_docks")
+  dataUpdatedAt   DateTime @map("data_updated_at")
+
+  snapshots       StationSnapshot[]
+
+  @@map("station")
+}
+
+// Append-only history, one row per station per feed update. Feeds the
+// fill-rate window of the risk model.
+model StationSnapshot {
+  stationId    Int      @map("station_id")
+  capturedAt   DateTime @map("captured_at")
+  nbBikes      Int      @map("nb_bikes")
+  nbEmptyDocks Int      @map("nb_empty_docks")
+  locked       Boolean
+
+  station Station @relation(fields: [stationId], references: [id])
+
+  @@id([stationId, capturedAt])
+  @@map("station_snapshot")
+}
