@@ -52,8 +52,10 @@ snapshotted into Postgres for the risk model.
 
 GitHub Actions (`.github/workflows/ci.yml`) on every PR and push to `main`:
 lint, type-check, tests and build against a real Postgres service container.
-Railway auto-deploys `main` after CI passes ("Wait for CI"), running
-`pnpm migrate && node .output/server/index.mjs` on startup.
+Railway auto-deploys `main` after CI passes ("Wait for CI"). Deploy config is
+declared in `railway.json`: migrate runs before the server starts, with
+`/api/health` as the health check. `DATABASE_URL` is a Railway variable
+referencing the Postgres service.
 
 ## AI usage
 
