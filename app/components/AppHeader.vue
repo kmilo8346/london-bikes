@@ -3,14 +3,14 @@
     <div class="flex items-center gap-3">
       <UIcon name="i-lucide-bike" class="size-8 text-primary" />
       <div class="h-8 w-px bg-accented" />
-      <span class="text-xl font-extrabold text-highlighted">London en bici</span>
+      <span class="text-xl font-extrabold text-highlighted">{{ $t('app.title') }}</span>
     </div>
     <div class="flex items-center gap-3">
       <UButton variant="link" color="neutral" class="font-medium text-muted">
-        Iniciar sesión
+        {{ $t('header.login') }}
       </UButton>
       <UButton variant="outline" color="primary">
-        Crear cuenta
+        {{ $t('header.signup') }}
       </UButton>
     </div>
   </header>

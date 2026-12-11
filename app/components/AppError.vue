@@ -1,17 +1,22 @@
 <script setup lang="ts">
-withDefaults(defineProps<{
+const { t } = useI18n()
+
+const props = withDefaults(defineProps<{
   title?: string
   message?: string
   retryLabel?: string
 }>(), {
-  title: 'No se pudieron cargar los datos',
+  title: '',
   message: '',
-  retryLabel: 'Reintentar'
+  retryLabel: ''
 })
 
 defineEmits<{
   retry: []
 }>()
+
+const title = computed(() => props.title || t('error.title'))
+const retryLabel = computed(() => props.retryLabel || t('error.retry'))
 </script>
 
 <template>

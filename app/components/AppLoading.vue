@@ -1,9 +1,11 @@
 <script setup lang="ts">
-withDefaults(defineProps<{
+const { t } = useI18n()
+
+const props = withDefaults(defineProps<{
   label?: string
   size?: 'sm' | 'md' | 'lg'
 }>(), {
-  label: 'Cargando…',
+  label: '',
   size: 'md'
 })
 
@@ -12,6 +14,8 @@ const sizeClasses = {
   md: 'size-8',
   lg: 'size-12'
 } as const
+
+const label = computed(() => props.label || t('loading.default'))
 </script>
 
 <template>
