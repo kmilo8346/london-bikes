@@ -8,6 +8,22 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:17
+        env:
+          POSTGRES_USER: london
+          POSTGRES_PASSWORD: london
+          POSTGRES_DB: london_bikes
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U london -d london_bikes"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://london:london@localhost:5432/london_bikes?schema=public
     steps:
       - uses: actions/checkout@v6
 
@@ -23,6 +39,8 @@ jobs:
       - run: pnpm lint
 
       - run: pnpm type-check
+
+      - run: pnpm prisma migrate deploy
 
       - run: pnpm test
 

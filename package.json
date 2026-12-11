@@ -15,6 +15,8 @@
   },
   "dependencies": {
     "@pinia/nuxt": "1.0.3",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
     "nuxt": "^4.7.1",
     "pinia": "^4.1.0",
     "vue": "^3.5.46",
@@ -22,7 +24,9 @@
   },
   "devDependencies": {
     "@nuxt/eslint": "^1.17.0",
+    "dotenv": "^18.0.10",
     "eslint": "^10.16.0",
+    "prisma": "7.10.1",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2",
     "vue-tsc": "^3.4.1"
