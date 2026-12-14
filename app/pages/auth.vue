@@ -1,8 +1,13 @@
 <script setup lang="ts">
 import type { FormError } from '@nuxt/ui'
 
+definePageMeta({
+  middleware: 'guest'
+})
+
 const route = useRoute()
 const router = useRouter()
+const auth = useAuthStore()
 const { t } = useI18n()
 
 const tabItems = computed(() => [
@@ -39,7 +44,12 @@ async function onSubmit(kind: 'login' | 'signup') {
   try {
     if (kind === 'login') {
       const res = await $fetch('/api/auth/login', { method: 'POST', body })
-      verificationRequired = 'verificationRequired' in res && res.verificationRequired
+      if ('verificationRequired' in res && res.verificationRequired) {
+        verificationRequired = true
+      } else if ('id' in res && 'email' in res) {
+        verificationRequired = false
+        auth.setUser({ id: res.id, email: res.email })
+      }
     } else {
       await $fetch('/api/auth/signup', { method: 'POST', body })
     }
@@ -54,7 +64,15 @@ async function onSubmit(kind: 'login' | 'signup') {
     }
     return
   }
-  await navigateTo(verificationRequired ? { path: '/verify', query: { email: body.email } } : '/plan')
+  if (verificationRequired) {
+    const query: Record<string, string> = { email: body.email }
+    if (typeof route.query.redirect === 'string' && route.query.redirect) {
+      query.redirect = route.query.redirect
+    }
+    await navigateTo({ path: '/verify', query })
+    return
+  }
+  await navigateTo(resolveAuthRedirect(route.query.redirect))
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
