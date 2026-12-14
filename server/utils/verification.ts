@@ -16,7 +16,7 @@ export type ResendIssueResult =
 export async function issueVerificationCodeWithCooldown(userId: string): Promise<ResendIssueResult> {
   const prisma = usePrisma()
   return prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`resend:${userId}`}))`
 
     const latest = await tx.emailVerificationCode.findFirst({
       where: { userId },
