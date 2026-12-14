@@ -5,8 +5,8 @@ building or modifying any view — don't eyeball weights/colors per file.
 
 ## Design reference
 
-Figma mockup exports live outside the repo:
-`~/Proyectos/kmilo8346/london-bikes/diseno-figma/*.png`
+Figma mockup exports live in the repo:
+`diseno-figma/*.png`
 
 | File | Screen |
 |---|---|
