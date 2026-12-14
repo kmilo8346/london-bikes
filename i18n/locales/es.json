@@ -20,6 +20,38 @@
     "setupTitle": "Configurar Casa",
     "back": "Volver a Cerca de Casa"
   },
+  "places": {
+    "title": "Mis lugares",
+    "subtitle": "Guarda tus direcciones para planificar más rápido.",
+    "mobileSubtitle": "Tus direcciones guardadas",
+    "add": "Añadir lugar",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "editAria": "Editar {name}",
+    "deleteAria": "Eliminar {name}",
+    "emptyTitle": "Aún no tienes lugares guardados",
+    "emptyMessage": "Añade tu casa o lugares frecuentes para planificar viajes más rápido.",
+    "form": {
+      "addTitle": "Añadir lugar",
+      "editTitle": "Editar lugar",
+      "description": "Guarda una dirección en tus lugares.",
+      "nameLabel": "Nombre",
+      "namePlaceholder": "Ej. Gimnasio",
+      "addressLabel": "Dirección",
+      "addressPlaceholder": "Ej. 24 Camden High Street, Londres",
+      "useAsHome": "Usar como mi casa",
+      "save": "Guardar",
+      "cancel": "Cancelar",
+      "errors": {
+        "nameRequired": "Ingresa un nombre para este lugar",
+        "addressRequired": "Ingresa una dirección"
+      }
+    },
+    "deleteConfirm": {
+      "title": "¿Eliminar {name}?",
+      "message": "Esta dirección dejará de aparecer en tus lugares guardados."
+    }
+  },
   "common": {
     "backToMap": "Volver al mapa"
   },
