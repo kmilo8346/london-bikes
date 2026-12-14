@@ -54,7 +54,8 @@
     "resent": "Código reenviado",
     "resentHint": "Revisa tu bandeja de entrada.",
     "errors": {
-      "codeRequired": "Ingresa el código de 6 dígitos"
+      "codeRequired": "Ingresa el código de 6 dígitos",
+      "invalidCode": "El código es incorrecto o ya venció"
     }
   },
   "explorer": {

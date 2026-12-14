@@ -54,7 +54,8 @@
     "resent": "Code sent again",
     "resentHint": "Check your inbox.",
     "errors": {
-      "codeRequired": "Enter the 6-digit code"
+      "codeRequired": "Enter the 6-digit code",
+      "invalidCode": "The code is incorrect or has expired"
     }
   },
   "explorer": {
