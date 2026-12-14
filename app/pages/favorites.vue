@@ -93,7 +93,7 @@ function confirmDelete() {
 </script>
 
 <template>
-  <div class="flex w-full max-w-3xl flex-1 flex-col px-4 py-5 md:px-8 md:py-8">
+  <div class="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-5 md:px-8 md:py-8">
     <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between md:gap-4">
       <div>
         <h1 class="text-2xl font-extrabold text-highlighted md:text-3xl">
