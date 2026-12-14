@@ -552,4 +552,101 @@ describe('auth API integration', () => {
       expect(afterDelete.body.message).toBe('not_authenticated')
     })
   })
+
+  describe('POST /api/auth/resend-verification', () => {
+    it('rejects missing, non-string, or invalid email payloads with 400 and sends no email', async () => {
+      const client = createHttpClient()
+      const invalidPayloads: unknown[] = [
+        {},
+        { email: '' },
+        { email: '   ' },
+        { email: 'not-an-email' },
+        { email: 123 },
+        { email: null },
+      ]
+
+      for (const payload of invalidPayloads) {
+        const res = await client.post<ErrorBody>('/api/auth/resend-verification', payload)
+        expect(res.status).toBe(400)
+        expect(res.body.message).toBe('invalid_email')
+      }
+      expect(await listMailpitMessages(TEST_DOMAIN)).toHaveLength(0)
+    })
+
+    it('returns 200 and sends no email for unknown or already-verified accounts (no user enumeration)', async () => {
+      const { user } = await createVerifiedUser(testEmail('resend-verified'))
+      await clearMailpitForDomain(TEST_DOMAIN)
+
+      const client = createHttpClient()
+      const unknownRes = await client.post<{ ok: boolean }>('/api/auth/resend-verification', {
+        email: testEmail('resend-nobody'),
+      })
+      expect(unknownRes.status).toBe(200)
+      expect(unknownRes.body).toEqual({ ok: true })
+
+      const verifiedRes = await client.post<{ ok: boolean }>('/api/auth/resend-verification', {
+        email: user.email,
+      })
+      expect(verifiedRes.status).toBe(200)
+      expect(verifiedRes.body).toEqual({ ok: true })
+
+      expect(await listMailpitMessages(TEST_DOMAIN)).toHaveLength(0)
+    })
+
+    it('returns 429 with retryAfter when called during the 60s cooldown and sends no email', async () => {
+      const client = createHttpClient()
+      const email = testEmail('resend-cooldown')
+      await signupAndGetCode(client, email)
+      await clearMailpitForDomain(TEST_DOMAIN)
+
+      const res = await client.post<ErrorBody & { data?: { retryAfter?: number } }>('/api/auth/resend-verification', {
+        email,
+      })
+      expect(res.status).toBe(429)
+      expect(res.body.message).toBe('too_many_requests')
+      expect(res.body.data?.retryAfter).toBeGreaterThan(0)
+      expect(res.body.data?.retryAfter).toBeLessThanOrEqual(60)
+      expect(await listMailpitMessages(TEST_DOMAIN)).toHaveLength(0)
+    })
+
+    it('sends a new code after cooldown, invalidates old code, allows verification, and re-enforces cooldown', async () => {
+      const client = createHttpClient()
+      const email = testEmail('resend-ok')
+      const { code: firstCode } = await signupAndGetCode(client, email)
+      await clearMailpitForDomain(TEST_DOMAIN)
+
+      // Backdate previous code past the 60s cooldown
+      await prisma.emailVerificationCode.updateMany({
+        where: { user: { email } },
+        data: { createdAt: new Date(Date.now() - 61_000) },
+      })
+
+      const resendRes = await client.post<{ ok: boolean }>('/api/auth/resend-verification', {
+        email: `  ${email.toUpperCase()}  `,
+      })
+      expect(resendRes.status).toBe(200)
+      expect(resendRes.body).toEqual({ ok: true })
+      expect(client.getCookie('session')).toBeUndefined()
+
+      // Immediately calling resend again hits 429
+      const secondResend = await client.post<ErrorBody>('/api/auth/resend-verification', { email })
+      expect(secondResend.status).toBe(429)
+      expect(secondResend.body.message).toBe('too_many_requests')
+
+      // Mailpit received exactly one new code
+      const messages = await waitForMailpitMessages(1, TEST_DOMAIN)
+      expect(messages).toHaveLength(1)
+      const mail = await getMailpitMessage(messages[0]!.ID)
+      const secondCode = extractVerificationCode(mail.Text)
+
+      // Old code is invalidated; new code verifies and sets session
+      const oldVerify = await client.post<ErrorBody>('/api/auth/verify-email', { email, code: firstCode })
+      expect(oldVerify.status).toBe(400)
+
+      const newVerify = await client.post<AuthUser>('/api/auth/verify-email', { email, code: secondCode })
+      expect(newVerify.status).toBe(200)
+      expect(newVerify.body.email).toBe(email)
+      expect(client.getCookie('session')).toBeTruthy()
+    })
+  })
 })

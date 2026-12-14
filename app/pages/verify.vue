@@ -1,14 +1,43 @@
 <script setup lang="ts">
 import type { FormError } from '@nuxt/ui'
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
 const route = useRoute()
 const { t } = useI18n()
 
-const email = computed(() => String(route.query.email ?? ''))
+const email = computed(() => String(route.query.email ?? '').trim())
+const hasValidEmail = computed(() => EMAIL_RE.test(email.value))
 
 const verify = reactive({ code: [] as (number | undefined)[] })
 const toast = useToast()
 const verifyForm = useTemplateRef('verifyForm')
+
+const isVerifying = ref(false)
+const isResending = ref(false)
+const cooldownSeconds = ref(0)
+let cooldownTimer: ReturnType<typeof setInterval> | null = null
+
+function clearCooldownTimer() {
+  if (cooldownTimer !== null) {
+    clearInterval(cooldownTimer)
+    cooldownTimer = null
+  }
+}
+
+function startCooldown(seconds = DEFAULT_RESEND_COOLDOWN_SECONDS) {
+  clearCooldownTimer()
+  cooldownSeconds.value = Math.max(0, Math.ceil(seconds))
+  if (cooldownSeconds.value === 0) return
+  cooldownTimer = setInterval(() => {
+    cooldownSeconds.value = Math.max(0, cooldownSeconds.value - 1)
+    if (cooldownSeconds.value === 0) {
+      clearCooldownTimer()
+    }
+  }, 1000)
+}
+
+onUnmounted(clearCooldownTimer)
 
 function validateVerify(state: typeof verify): FormError[] {
   return state.code.join('').length === 6
@@ -17,6 +46,8 @@ function validateVerify(state: typeof verify): FormError[] {
 }
 
 async function onSubmit() {
+  if (isVerifying.value || isResending.value || !hasValidEmail.value) return
+  isVerifying.value = true
   try {
     await $fetch('/api/auth/verify-email', { method: 'POST', body: { email: email.value, code: verify.code.join('') } })
   } catch (error) {
@@ -31,11 +62,50 @@ async function onSubmit() {
       })
     }
     return
+  } finally {
+    isVerifying.value = false
   }
   await navigateTo('/plan')
 }
 
-function resend() {
+async function resend() {
+  if (isResending.value || isVerifying.value || cooldownSeconds.value > 0 || !hasValidEmail.value) return
+  isResending.value = true
+  try {
+    await $fetch('/api/auth/resend-verification', { method: 'POST', body: { email: email.value } })
+  } catch (error) {
+    const action = resolveResendError(error)
+    if (action.type === 'rateLimited') {
+      startCooldown(action.retryAfter)
+      toast.add({
+        title: t('verify.errors.tooManyRequests'),
+        description: t('verify.errors.tooManyRequestsHint'),
+        icon: 'i-lucide-clock',
+        color: 'warning'
+      })
+    } else if (action.type === 'invalidEmail') {
+      toast.add({
+        title: t('verify.errors.invalidEmail'),
+        description: t('verify.errors.invalidEmailHint'),
+        icon: 'i-lucide-circle-alert',
+        color: 'error'
+      })
+    } else {
+      toast.add({
+        title: t('auth.errors.submitFailed'),
+        description: t('auth.errors.submitFailedHint'),
+        icon: 'i-lucide-circle-alert',
+        color: 'error'
+      })
+    }
+    return
+  } finally {
+    isResending.value = false
+  }
+
+  verify.code = []
+  verifyForm.value?.clear('code')
+  startCooldown(DEFAULT_RESEND_COOLDOWN_SECONDS)
   toast.add({
     title: t('verify.resent'),
     description: t('verify.resentHint'),
@@ -61,7 +131,20 @@ function resend() {
     </div>
 
     <div class="flex flex-1 items-center justify-center px-4 py-10">
-      <div class="w-full max-w-sm">
+      <div v-if="!hasValidEmail" class="w-full max-w-sm text-center">
+        <div class="mx-auto flex size-14 items-center justify-center rounded-full bg-primary/10">
+          <UIcon name="i-lucide-mail-warning" class="size-7 text-primary" />
+        </div>
+        <h1 class="mt-4 text-3xl font-extrabold text-highlighted">{{ $t('verify.missingEmailTitle') }}</h1>
+        <p class="mt-2 text-sm text-muted">
+          {{ $t('verify.missingEmailHint') }}
+        </p>
+        <UButton to="/auth" block size="lg" color="primary" class="mt-8">
+          {{ $t('verify.backToAuth') }}
+        </UButton>
+      </div>
+
+      <div v-else class="w-full max-w-sm">
         <div class="text-center">
           <div class="mx-auto flex size-14 items-center justify-center rounded-full bg-primary/10">
             <UIcon name="i-lucide-mail-check" class="size-7 text-primary" />
@@ -69,7 +152,7 @@ function resend() {
           <h1 class="mt-4 text-3xl font-extrabold text-highlighted">{{ $t('verify.title') }}</h1>
           <p class="mt-2 text-sm text-muted">
             {{ $t('verify.subtitle') }}
-            <span v-if="email" class="font-bold text-highlighted">{{ email }}</span>
+            <span class="font-bold text-highlighted">{{ email }}</span>
           </p>
         </div>
 
@@ -77,15 +160,22 @@ function resend() {
           <UFormField name="code" :ui="{ root: 'flex justify-center', error: 'text-center' }">
             <UPinInput v-model="verify.code" :length="6" type="number" otp autofocus size="xl" />
           </UFormField>
-          <UButton type="submit" block size="lg" color="primary" loading-auto>
+          <UButton type="submit" block size="lg" color="primary" :loading="isVerifying" :disabled="isResending">
             {{ $t('verify.submit') }}
           </UButton>
         </UForm>
 
         <p class="mt-6 text-center text-sm text-highlighted">
           {{ $t('verify.noCode') }}
-          <button type="button" class="font-bold text-primary underline" @click="resend">
-            {{ $t('verify.resend') }}
+          <button
+            type="button"
+            :disabled="isResending || isVerifying || cooldownSeconds > 0"
+            class="font-bold text-primary underline disabled:cursor-not-allowed disabled:opacity-50 disabled:no-underline"
+            @click="resend"
+          >
+            <template v-if="isResending">{{ $t('verify.resending') }}</template>
+            <template v-else-if="cooldownSeconds > 0">{{ $t('verify.resendIn', { seconds: cooldownSeconds }) }}</template>
+            <template v-else>{{ $t('verify.resend') }}</template>
           </button>
         </p>
       </div>

@@ -3,9 +3,21 @@ import { usePrisma } from '../database/client'
 
 const CODE_TTL_MS = 10 * 60 * 1000
 const MAX_ATTEMPTS = 5
+export const RESEND_COOLDOWN_MS = 60 * 1000
 
 function hashCode(code: string): string {
   return createHash('sha256').update(code).digest('hex')
+}
+
+export async function getResendRetryAfterSeconds(userId: string): Promise<number> {
+  const latest = await usePrisma().emailVerificationCode.findFirst({
+    where: { userId },
+    orderBy: { createdAt: 'desc' },
+    select: { createdAt: true },
+  })
+  if (!latest) return 0
+  const remainingMs = RESEND_COOLDOWN_MS - (Date.now() - latest.createdAt.getTime())
+  return remainingMs > 0 ? Math.ceil(remainingMs / 1000) : 0
 }
 
 export async function issueVerificationCode(userId: string): Promise<string> {

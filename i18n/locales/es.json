@@ -51,11 +51,20 @@
     "submit": "Verificar cuenta",
     "noCode": "¿No recibiste el código?",
     "resend": "Reenviar",
+    "resending": "Reenviando…",
+    "resendIn": "Reenviar en {seconds}s",
     "resent": "Código reenviado",
     "resentHint": "Revisa tu bandeja de entrada.",
+    "missingEmailTitle": "Falta tu correo electrónico",
+    "missingEmailHint": "Vuelve a iniciar sesión o crear tu cuenta para recibir un código de verificación.",
+    "backToAuth": "Ir a iniciar sesión",
     "errors": {
       "codeRequired": "Ingresa el código de 6 dígitos",
-      "invalidCode": "El código es incorrecto o ya venció"
+      "invalidCode": "El código es incorrecto o ya venció",
+      "tooManyRequests": "Espera un momento",
+      "tooManyRequestsHint": "Ya enviamos un código recientemente. Inténtalo de nuevo en unos segundos.",
+      "invalidEmail": "No pudimos reenviar el código",
+      "invalidEmailHint": "Vuelve a iniciar sesión o crear tu cuenta para recibir un nuevo código."
     }
   },
   "explorer": {
