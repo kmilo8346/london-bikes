@@ -8,6 +8,7 @@ const email = computed(() => String(route.query.email ?? ''))
 
 const verify = reactive({ code: [] as (number | undefined)[] })
 const toast = useToast()
+const verifyForm = useTemplateRef('verifyForm')
 
 function validateVerify(state: typeof verify): FormError[] {
   return state.code.join('').length === 6
@@ -16,14 +17,19 @@ function validateVerify(state: typeof verify): FormError[] {
 }
 
 async function onSubmit() {
-  await new Promise(resolve => setTimeout(resolve, 1200))
-  if (route.query.error === '1') {
-    toast.add({
-      title: t('auth.errors.submitFailed'),
-      description: t('auth.errors.submitFailedHint'),
-      icon: 'i-lucide-circle-alert',
-      color: 'error'
-    })
+  try {
+    await $fetch('/api/auth/verify-email', { method: 'POST', body: { email: email.value, code: verify.code.join('') } })
+  } catch (error) {
+    if ((error as { statusCode?: number } | undefined)?.statusCode === 400) {
+      verifyForm.value?.setErrors([{ name: 'code', message: t('verify.errors.invalidCode') }], 'code')
+    } else {
+      toast.add({
+        title: t('auth.errors.submitFailed'),
+        description: t('auth.errors.submitFailedHint'),
+        icon: 'i-lucide-circle-alert',
+        color: 'error'
+      })
+    }
     return
   }
   await navigateTo('/plan')
@@ -67,7 +73,7 @@ function resend() {
           </p>
         </div>
 
-        <UForm :state="verify" :validate="validateVerify" class="mt-8 space-y-6" @submit="onSubmit">
+        <UForm ref="verifyForm" :state="verify" :validate="validateVerify" class="mt-8 space-y-6" @submit="onSubmit">
           <UFormField name="code" :ui="{ root: 'flex justify-center', error: 'text-center' }">
             <UPinInput v-model="verify.code" :length="6" type="number" otp autofocus size="xl" />
           </UFormField>
