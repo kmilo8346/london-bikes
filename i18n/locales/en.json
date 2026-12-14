@@ -20,6 +20,44 @@
     "setupTitle": "Set up Home",
     "back": "Back to Near Home"
   },
+  "places": {
+    "title": "My places",
+    "subtitle": "Save your addresses to plan trips faster.",
+    "mobileSubtitle": "Your saved addresses",
+    "add": "Add place",
+    "edit": "Edit",
+    "delete": "Delete",
+    "editAria": "Edit {name}",
+    "deleteAria": "Delete {name}",
+    "usedInNearHome": "Used in Near Home",
+    "types": {
+      "home": "Home",
+      "work": "Work",
+      "favorite": "Favorite"
+    },
+    "emptyTitle": "No saved places yet",
+    "emptyMessage": "Add your home, work, or favorite places to plan trips faster.",
+    "form": {
+      "addTitle": "Add place",
+      "editTitle": "Edit place",
+      "description": "Save an address as home, work, or a favorite.",
+      "typeLabel": "Place type",
+      "nameLabel": "Name",
+      "namePlaceholder": "e.g. Gym",
+      "addressLabel": "Address",
+      "addressPlaceholder": "e.g. 24 Camden High Street, London",
+      "save": "Save",
+      "cancel": "Cancel",
+      "errors": {
+        "nameRequired": "Enter a name for this place",
+        "addressRequired": "Enter an address"
+      }
+    },
+    "deleteConfirm": {
+      "title": "Delete {name}?",
+      "message": "This address will be removed from your saved places."
+    }
+  },
   "common": {
     "backToMap": "Back to the map"
   },
