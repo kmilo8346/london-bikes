@@ -51,8 +51,15 @@ Per-role classes (apply in templates):
 
 ## Layout patterns observed
 
+- **Mobile-first**: build every screen and component mobile-first (base styles
+  for mobile viewports, scaling up with `sm:`/`md:`/`lg:` breakpoints).
 - Shared `AppHeader` on every screen; hide auth buttons on `/auth`
-  (`<AppHeader hide-auth />`). Logo links to `/`.
+  (`<AppHeader hide-auth />`). Logo links to `/`. On mobile (`< sm`), guests
+  see a single "Entrar" button and authenticated users see avatar + dropdown
+  (email moves inside the dropdown).
+- Private layout (`app/layouts/private.vue`): on mobile (`< md`), navigation
+  opens in a left `USlideover` triggered from the header `#leading` menu
+  button; on `md:` and up, it renders as a fixed `w-56` left sidebar.
 - Cards: `rounded-xl border border-default`; selected state
   `border-primary bg-primary/5`.
 - Sidebar + map split on map screens; auth/forms centered `max-w-sm`.
