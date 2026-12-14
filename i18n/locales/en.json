@@ -38,7 +38,11 @@
       "confirmRequired": "Confirm your password",
       "passwordMismatch": "Passwords don't match",
       "submitFailed": "Something went wrong",
-      "submitFailedHint": "We couldn't process your request. Please try again."
+      "submitFailedHint": "We couldn't process your request. Please try again.",
+      "passwordTooShort": "Password must be at least {min} characters",
+      "invalidCredentials": "Incorrect email or password",
+      "invalidCredentialsHint": "Check your details and try again.",
+      "emailTaken": "This email is already registered. Log in instead."
     }
   },
   "verify": {
@@ -50,7 +54,8 @@
     "resent": "Code sent again",
     "resentHint": "Check your inbox.",
     "errors": {
-      "codeRequired": "Enter the 6-digit code"
+      "codeRequired": "Enter the 6-digit code",
+      "invalidCode": "The code is incorrect or has expired"
     }
   },
   "explorer": {

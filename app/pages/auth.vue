@@ -25,24 +25,40 @@ const signup = reactive({ email: '', password: '', confirmPassword: '' })
 const showPassword = reactive({ login: false, signup: false, confirm: false })
 
 const toast = useToast()
+const signupForm = useTemplateRef('signupForm')
 
-// Simula la llamada al backend; reemplazar cuando exista el API real
-// ?error=1 fuerza un fallo tras el tiempo de carga
+function showErrorToast(title: string, description: string) {
+  toast.add({ title, description, icon: 'i-lucide-circle-alert', color: 'error' })
+}
+
 async function onSubmit(kind: 'login' | 'signup') {
-  await new Promise(resolve => setTimeout(resolve, 1200))
-  if (route.query.error === '1') {
-    toast.add({
-      title: t('auth.errors.submitFailed'),
-      description: t('auth.errors.submitFailedHint'),
-      icon: 'i-lucide-circle-alert',
-      color: 'error'
-    })
+  const body = kind === 'login'
+    ? { email: login.email, password: login.password }
+    : { email: signup.email, password: signup.password }
+  let verificationRequired = kind === 'signup'
+  try {
+    if (kind === 'login') {
+      const res = await $fetch('/api/auth/login', { method: 'POST', body })
+      verificationRequired = 'verificationRequired' in res && res.verificationRequired
+    } else {
+      await $fetch('/api/auth/signup', { method: 'POST', body })
+    }
+  } catch (error) {
+    const action = resolveAuthError(kind, error)
+    if (action.type === 'invalidCredentials') {
+      showErrorToast(t('auth.errors.invalidCredentials'), t('auth.errors.invalidCredentialsHint'))
+    } else if (action.type === 'emailTaken') {
+      signupForm.value?.setErrors([{ name: 'email', message: t('auth.errors.emailTaken') }], 'email')
+    } else {
+      showErrorToast(t('auth.errors.submitFailed'), t('auth.errors.submitFailedHint'))
+    }
     return
   }
-  await navigateTo(kind === 'login' ? '/plan' : { path: '/verify', query: { email: signup.email } })
+  await navigateTo(verificationRequired ? { path: '/verify', query: { email: body.email } } : '/plan')
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const MIN_PASSWORD_LENGTH = 8
 
 function validateAuth(state: { email: string; password: string }): FormError[] {
   const errors: FormError[] = []
@@ -54,6 +70,9 @@ function validateAuth(state: { email: string; password: string }): FormError[] {
 
 function validateSignup(state: typeof signup): FormError[] {
   const errors = validateAuth(state)
+  if (state.password && state.password.length < MIN_PASSWORD_LENGTH) {
+    errors.push({ name: 'password', message: t('auth.errors.passwordTooShort', { min: MIN_PASSWORD_LENGTH }) })
+  }
   if (!state.confirmPassword) {
     errors.push({ name: 'confirmPassword', message: t('auth.errors.confirmRequired') })
   } else if (state.confirmPassword !== state.password) {
@@ -132,7 +151,7 @@ function validateSignup(state: typeof signup): FormError[] {
           </template>
 
           <template #signup>
-            <UForm :state="signup" :validate="validateSignup" :validate-on="['blur', 'change']" class="space-y-4" @submit="onSubmit('signup')">
+            <UForm ref="signupForm" :state="signup" :validate="validateSignup" :validate-on="['blur', 'change']" class="space-y-4" @submit="onSubmit('signup')">
               <UFormField :label="$t('auth.email')" name="email">
                 <UInput
                   v-model="signup.email"

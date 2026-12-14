@@ -14,7 +14,9 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 401, message: 'invalid credentials' })
   }
   if (!user.emailVerifiedAt) {
-    throw createError({ statusCode: 403, message: 'email_not_verified' })
+    const code = await issueVerificationCode(user.id)
+    await sendVerificationEmail(user.email, code)
+    return { email: user.email, verificationRequired: true }
   }
 
   await setSessionUser(event, { userId: user.id, email: user.email })
