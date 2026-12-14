@@ -52,6 +52,7 @@ Railway only deploys after this `check` succeeds ("Wait for CI"). Do not wait on
 - **Local dev:** export `RAILWAY_API_TOKEN` in your shell or sign in once with `npx -y @railway/cli login`.
 
 ```bash
+unset RAILWAY_TOKEN   # prevents a stale project token from overriding RAILWAY_API_TOKEN
 npx -y @railway/cli status -p 5b379c65-7baf-46cd-9a8d-19aa5d429b3a -e production   # service should be Online
 npx -y @railway/cli logs -p 5b379c65-7baf-46cd-9a8d-19aa5d429b3a -e production --service server --lines 200
 ```
