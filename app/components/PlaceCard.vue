@@ -27,25 +27,11 @@ const iconName = computed(() => PLACE_ICONS[props.place.type])
         class="mt-0.5 size-6 shrink-0 text-primary md:mt-0 md:size-7"
       />
       <div class="min-w-0 flex-1">
-        <div class="flex flex-wrap items-center gap-2">
-          <h2 class="truncate text-base font-bold text-highlighted md:text-lg">
-            {{ place.name }}
-          </h2>
-          <UBadge
-            v-if="place.type === 'home'"
-            color="primary"
-            variant="soft"
-            size="sm"
-            class="font-bold"
-          >
-            {{ $t('places.types.home') }}
-          </UBadge>
-        </div>
+        <h2 class="truncate text-base font-bold text-highlighted md:text-lg">
+          {{ place.name }}
+        </h2>
         <p class="mt-0.5 text-sm text-default md:text-base">
           {{ place.address }}
-        </p>
-        <p v-if="place.type === 'home'" class="mt-1 text-xs text-muted md:text-sm">
-          {{ $t('places.usedInNearHome') }}
         </p>
       </div>
       <div class="hidden shrink-0 items-center gap-1 md:flex">

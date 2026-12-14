@@ -29,7 +29,6 @@
     "delete": "Eliminar",
     "editAria": "Editar {name}",
     "deleteAria": "Eliminar {name}",
-    "usedInNearHome": "Usada en Cerca de casa",
     "types": {
       "home": "Casa",
       "work": "Trabajo",
