@@ -5,7 +5,7 @@
 // migrates, starts Nuxt on a free port, runs vitest, then tears down the server.
 import { spawn } from 'node:child_process'
 import net from 'node:net'
-import { ensureMailpit, ensurePostgres, MAILPIT_UI_URL, sh, TEST_URL } from './lib/infra.mjs'
+import { ensureMailpit, ensurePostgres, LOCAL_URL, MAILPIT_UI_URL, sh, TEST_URL } from './lib/infra.mjs'
 
 function getFreePort() {
   return new Promise((resolve, reject) => {
@@ -45,7 +45,10 @@ function runCommand(cmd, args, env) {
   })
 }
 
-if (!process.env.DATABASE_URL) {
+const isLocalDevDb = process.env.DATABASE_URL === LOCAL_URL
+  || /^postgresql:\/\/london:london@(?:localhost|127\.0\.0\.1):5432\/london_bikes(?:\?|$)/.test(process.env.DATABASE_URL ?? '')
+
+if (!process.env.DATABASE_URL || (!process.env.CI && isLocalDevDb)) {
   ensurePostgres()
   const exists = sh('docker', ['exec', 'london-bikes-db', 'psql', '-U', 'london', '-d', 'postgres', '-tAc',
     "SELECT 1 FROM pg_database WHERE datname='london_bikes_test'"]).out === '1'
