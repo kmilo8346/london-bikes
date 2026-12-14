@@ -30,7 +30,13 @@ const signup = reactive({ email: '', password: '', confirmPassword: '' })
 const showPassword = reactive({ login: false, signup: false, confirm: false })
 
 const toast = useToast()
+const loginForm = useTemplateRef('loginForm')
 const signupForm = useTemplateRef('signupForm')
+
+function clearSignupPasswordErrors() {
+  signupForm.value?.clear('password')
+  signupForm.value?.clear('confirmPassword')
+}
 
 function showErrorToast(title: string, description: string) {
   toast.add({ title, description, icon: 'i-lucide-circle-alert', color: 'error' })
@@ -128,20 +134,24 @@ function validateSignup(state: typeof signup): FormError[] {
           class="mt-8 w-full"
         >
           <template #login>
-            <UForm :state="login" :validate="validateAuth" :validate-on="['blur', 'change']" class="space-y-4" @submit="onSubmit('login')">
+            <UForm ref="loginForm" :state="login" :validate="validateAuth" :validate-on="[]" class="space-y-4" @submit="onSubmit('login')">
               <UFormField :label="$t('auth.email')" name="email">
                 <UInput
                   v-model="login.email"
                   type="email"
+                  autocomplete="email"
                   :placeholder="$t('auth.emailPlaceholder')"
                   class="w-full"
+                  @update:model-value="loginForm?.clear('email')"
                 />
               </UFormField>
               <UFormField :label="$t('auth.password')" name="password">
                 <UInput
                   v-model="login.password"
                   :type="showPassword.login ? 'text' : 'password'"
+                  autocomplete="current-password"
                   class="w-full"
+                  @update:model-value="loginForm?.clear('password')"
                 >
                   <template #trailing>
                     <UButton
@@ -169,20 +179,24 @@ function validateSignup(state: typeof signup): FormError[] {
           </template>
 
           <template #signup>
-            <UForm ref="signupForm" :state="signup" :validate="validateSignup" :validate-on="['blur', 'change']" class="space-y-4" @submit="onSubmit('signup')">
+            <UForm ref="signupForm" :state="signup" :validate="validateSignup" :validate-on="[]" class="space-y-4" @submit="onSubmit('signup')">
               <UFormField :label="$t('auth.email')" name="email">
                 <UInput
                   v-model="signup.email"
                   type="email"
+                  autocomplete="email"
                   :placeholder="$t('auth.emailPlaceholder')"
                   class="w-full"
+                  @update:model-value="signupForm?.clear('email')"
                 />
               </UFormField>
               <UFormField :label="$t('auth.password')" name="password">
                 <UInput
                   v-model="signup.password"
                   :type="showPassword.signup ? 'text' : 'password'"
+                  autocomplete="new-password"
                   class="w-full"
+                  @update:model-value="clearSignupPasswordErrors"
                 >
                   <template #trailing>
                     <UButton
@@ -201,7 +215,9 @@ function validateSignup(state: typeof signup): FormError[] {
                 <UInput
                   v-model="signup.confirmPassword"
                   :type="showPassword.confirm ? 'text' : 'password'"
+                  autocomplete="new-password"
                   class="w-full"
+                  @update:model-value="signupForm?.clear('confirmPassword')"
                 >
                   <template #trailing>
                     <UButton
