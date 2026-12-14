@@ -4,7 +4,19 @@
   },
   "header": {
     "login": "Log in",
-    "signup": "Sign up"
+    "signup": "Sign up",
+    "logout": "Log out"
+  },
+  "nav": {
+    "label": "Private navigation",
+    "nearHome": "Near Home",
+    "plan": "Plan trip",
+    "favorites": "My places"
+  },
+  "nearHome": {
+    "setup": "Set up Home",
+    "setupTitle": "Set up Home",
+    "back": "Back to Near Home"
   },
   "common": {
     "backToMap": "Back to the map"
