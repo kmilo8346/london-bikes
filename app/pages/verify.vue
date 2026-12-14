@@ -12,6 +12,11 @@ const { t } = useI18n()
 
 const email = computed(() => String(route.query.email ?? '').trim())
 const hasValidEmail = computed(() => EMAIL_RE.test(email.value))
+const authBackTo = computed(() =>
+  typeof route.query.redirect === 'string' && route.query.redirect
+    ? { path: '/auth', query: { redirect: route.query.redirect } }
+    : '/auth'
+)
 
 const verify = reactive({ code: [] as (number | undefined)[] })
 const toast = useToast()
@@ -147,7 +152,7 @@ async function resend() {
         <p class="mt-2 text-sm text-muted">
           {{ $t('verify.missingEmailHint') }}
         </p>
-        <UButton to="/auth" block size="lg" color="primary" class="mt-8">
+        <UButton :to="authBackTo" block size="lg" color="primary" class="mt-8">
           {{ $t('verify.backToAuth') }}
         </UButton>
       </div>
