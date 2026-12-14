@@ -106,7 +106,7 @@ function onSubmit() {
     v-model:open="open"
     :title="isEditing ? $t('places.form.editTitle') : $t('places.form.addTitle')"
     :description="$t('places.form.description')"
-    :ui="{ description: 'sr-only' }"
+    :ui="{ title: 'text-lg font-extrabold text-highlighted', description: 'sr-only' }"
   >
     <template #body>
       <UForm

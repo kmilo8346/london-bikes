@@ -150,6 +150,7 @@ function confirmDelete() {
       v-model:open="deleteOpen"
       :title="$t('places.deleteConfirm.title', { name: pendingDelete?.name ?? '' })"
       :description="$t('places.deleteConfirm.message')"
+      :ui="{ title: 'text-lg font-extrabold text-highlighted' }"
     >
       <template #footer>
         <div class="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
