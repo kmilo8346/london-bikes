@@ -1,6 +1,6 @@
 <template>
-  <div>
+  <UApp :toaster="{ position: 'top-right' }">
     <NuxtRouteAnnouncer />
     <NuxtPage />
-  </div>
+  </UApp>
 </template>
