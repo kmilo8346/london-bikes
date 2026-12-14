@@ -52,7 +52,7 @@ Railway only deploys after this `check` succeeds ("Wait for CI"). Do not wait on
 - **Local dev:** put it in `.env` (gitignored). The CLI does not read dotenv itself, so source it only when the token isn't already set — an empty `RAILWAY_TOKEN=` in `.env` would otherwise override the secret.
 
 ```bash
-[ -n "$RAILWAY_TOKEN" ] || { set -a; . ./.env; set +a; }
+[ -n "$RAILWAY_TOKEN" ] || { set -a; . ./.env; set +a; }; export RAILWAY_TOKEN
 npx -y @railway/cli status                      # service should be Online
 npx -y @railway/cli logs --service server --lines 200
 ```
