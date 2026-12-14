@@ -3,8 +3,8 @@ import nodemailer, { type Transporter } from 'nodemailer'
 let transporter: Transporter | undefined
 
 const FROM = () =>
-  process.env.SENDGRID_API_KEY || process.env.RESEND_API_KEY
-    ? (process.env.MAIL_FROM ?? process.env.RESEND_FROM ?? 'London Bikes <onboarding@resend.dev>')
+  process.env.SENDGRID_API_KEY
+    ? (process.env.MAIL_FROM ?? 'London Bikes <no-reply@london-bikes.local>')
     : (process.env.SMTP_FROM ?? 'London Bikes <no-reply@london-bikes.local>')
 
 function useTransporter(): Transporter {
@@ -19,23 +19,9 @@ function useTransporter(): Transporter {
   return transporter
 }
 
-// Railway blocks outbound SMTP ports (25/465/587); HTTPS APIs on port 443
-// (SendGrid, Resend) are the production path. SMTP (nodemailer) remains for
-// local dev against Mailpit.
-async function sendViaResend(from: string, to: string, subject: string, text: string, html: string) {
-  const res = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ from, to: [to], subject, text, html }),
-  })
-  if (!res.ok) {
-    throw new Error(`Resend API error ${res.status}: ${await res.text()}`)
-  }
-}
-
+// Railway blocks outbound SMTP ports (25/465/587); the SendGrid HTTPS API
+// on port 443 is the production path. SMTP (nodemailer) remains for local
+// dev against Mailpit.
 function splitFrom(from: string): { name?: string; email: string } {
   const match = from.match(/^(?:"?([^"<]*)"?\s*)?<?([^<>\s]+@[^<>\s]+)>?$/)
   return match ? { name: match[1]?.trim() || undefined, email: match[2]! } : { email: from }
@@ -70,10 +56,6 @@ export async function sendVerificationEmail(to: string, code: string) {
 
   if (process.env.SENDGRID_API_KEY) {
     await sendViaSendGrid(FROM(), to, subject, text, html)
-    return
-  }
-  if (process.env.RESEND_API_KEY) {
-    await sendViaResend(FROM(), to, subject, text, html)
     return
   }
   await useTransporter().sendMail({ from: FROM(), to, subject, text, html })
