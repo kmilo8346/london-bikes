@@ -6,6 +6,53 @@
     "login": "Iniciar sesión",
     "signup": "Crear cuenta"
   },
+  "common": {
+    "backToMap": "Volver al mapa"
+  },
+  "placeholder": {
+    "title": "Página en construcción",
+    "message": "Esta sección estará disponible pronto."
+  },
+  "auth": {
+    "welcome": "Bienvenido",
+    "email": "Correo electrónico",
+    "emailPlaceholder": "tu{'@'}correo.com",
+    "password": "Contraseña",
+    "confirmPassword": "Confirmar contraseña",
+    "showPassword": "Mostrar contraseña",
+    "hidePassword": "Ocultar contraseña",
+    "login": {
+      "tab": "Iniciar sesión",
+      "submit": "Iniciar sesión",
+      "footer": "¿Aún no tienes cuenta?"
+    },
+    "signup": {
+      "tab": "Crear cuenta",
+      "submit": "Crear cuenta",
+      "footer": "¿Ya tienes cuenta?"
+    },
+    "errors": {
+      "emailRequired": "Ingresa tu correo electrónico",
+      "emailInvalid": "Ingresa un correo electrónico válido",
+      "passwordRequired": "Ingresa tu contraseña",
+      "confirmRequired": "Confirma tu contraseña",
+      "passwordMismatch": "Las contraseñas no coinciden",
+      "submitFailed": "Algo salió mal",
+      "submitFailedHint": "No pudimos procesar tu solicitud. Inténtalo de nuevo."
+    }
+  },
+  "verify": {
+    "title": "Revisa tu correo",
+    "subtitle": "Te enviamos un código de 6 dígitos a",
+    "submit": "Verificar cuenta",
+    "noCode": "¿No recibiste el código?",
+    "resend": "Reenviar",
+    "resent": "Código reenviado",
+    "resentHint": "Revisa tu bandeja de entrada.",
+    "errors": {
+      "codeRequired": "Ingresa el código de 6 dígitos"
+    }
+  },
   "explorer": {
     "title": "Estaciones en Londres",
     "searchPlaceholder": "Buscar estación por nombre",

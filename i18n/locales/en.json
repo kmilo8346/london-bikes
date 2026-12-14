@@ -6,6 +6,53 @@
     "login": "Log in",
     "signup": "Sign up"
   },
+  "common": {
+    "backToMap": "Back to the map"
+  },
+  "placeholder": {
+    "title": "Page under construction",
+    "message": "This section will be available soon."
+  },
+  "auth": {
+    "welcome": "Welcome",
+    "email": "Email",
+    "emailPlaceholder": "you{'@'}example.com",
+    "password": "Password",
+    "confirmPassword": "Confirm password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "login": {
+      "tab": "Log in",
+      "submit": "Log in",
+      "footer": "Don't have an account yet?"
+    },
+    "signup": {
+      "tab": "Sign up",
+      "submit": "Create account",
+      "footer": "Already have an account?"
+    },
+    "errors": {
+      "emailRequired": "Enter your email",
+      "emailInvalid": "Enter a valid email address",
+      "passwordRequired": "Enter your password",
+      "confirmRequired": "Confirm your password",
+      "passwordMismatch": "Passwords don't match",
+      "submitFailed": "Something went wrong",
+      "submitFailedHint": "We couldn't process your request. Please try again."
+    }
+  },
+  "verify": {
+    "title": "Check your email",
+    "subtitle": "We sent a 6-digit code to",
+    "submit": "Verify account",
+    "noCode": "Didn't receive the code?",
+    "resend": "Resend",
+    "resent": "Code sent again",
+    "resentHint": "Check your inbox.",
+    "errors": {
+      "codeRequired": "Enter the 6-digit code"
+    }
+  },
   "explorer": {
     "title": "Stations in London",
     "searchPlaceholder": "Search station by name",

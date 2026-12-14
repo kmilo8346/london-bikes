@@ -100,7 +100,7 @@ function onSelect(station: Station) {
           </template>
         </div>
         <div class="border-t border-default px-5 py-4">
-          <UButton block size="lg" color="primary">
+          <UButton block size="lg" color="primary" to="/auth">
             {{ $t('explorer.loginCta') }}
           </UButton>
           <p class="mt-2 text-xs italic text-dimmed">{{ $t('explorer.availabilityNote') }}</p>
