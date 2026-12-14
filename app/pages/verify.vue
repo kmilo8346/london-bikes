@@ -6,7 +6,7 @@ const { t } = useI18n()
 
 const email = computed(() => String(route.query.email ?? ''))
 
-const verify = reactive({ code: [] as string[] })
+const verify = reactive({ code: [] as (number | undefined)[] })
 const toast = useToast()
 
 function validateVerify(state: typeof verify): FormError[] {
