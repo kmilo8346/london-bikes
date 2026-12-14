@@ -11,25 +11,25 @@ definePageMeta({
 const places = ref<Place[]>([
   {
     id: 'mock-home',
-    type: 'home',
     name: 'Casa',
     address: '24 Camden High Street, Londres',
+    isHome: true,
     lat: 51.539,
     lng: -0.1426
   },
   {
     id: 'mock-work',
-    type: 'work',
     name: 'Trabajo',
     address: '10 Finsbury Square, Londres',
+    isHome: false,
     lat: 51.5215,
     lng: -0.0856
   },
   {
     id: 'mock-gym',
-    type: 'favorite',
     name: 'Gimnasio',
     address: '80 Goswell Road, Londres',
+    isHome: false,
     lat: 51.5246,
     lng: -0.0984
   }
@@ -46,9 +46,6 @@ const deleteOpen = computed({
   }
 })
 
-const hasHome = computed(() => places.value.some(p => p.type === 'home'))
-const hasWork = computed(() => places.value.some(p => p.type === 'work'))
-
 function openAddModal() {
   editingPlace.value = null
   formOpen.value = true
@@ -60,16 +57,20 @@ function openEditModal(place: Place) {
 }
 
 function handleSave(payload: PlaceFormPayload) {
+  const base = payload.isHome
+    ? places.value.map(item => (item.isHome ? { ...item, isHome: false } : item))
+    : places.value
+
   if (editingPlace.value) {
     const id = editingPlace.value.id
-    places.value = places.value.map(item =>
+    places.value = base.map(item =>
       item.id === id ? { ...item, ...payload } : item
     )
     return
   }
 
   places.value = [
-    ...places.value,
+    ...base,
     {
       id: `mock-${Date.now()}`,
       ...payload,
@@ -141,8 +142,6 @@ function confirmDelete() {
     <PlaceFormModal
       v-model:open="formOpen"
       :place="editingPlace"
-      :has-home="hasHome"
-      :has-work="hasWork"
       @save="handleSave"
     />
 

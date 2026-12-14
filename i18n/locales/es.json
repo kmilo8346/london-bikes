@@ -29,22 +29,17 @@
     "delete": "Eliminar",
     "editAria": "Editar {name}",
     "deleteAria": "Eliminar {name}",
-    "types": {
-      "home": "Casa",
-      "work": "Trabajo",
-      "favorite": "Favorito"
-    },
     "emptyTitle": "Aún no tienes lugares guardados",
-    "emptyMessage": "Añade tu casa, trabajo o lugares frecuentes para planificar viajes más rápido.",
+    "emptyMessage": "Añade tu casa o lugares frecuentes para planificar viajes más rápido.",
     "form": {
       "addTitle": "Añadir lugar",
       "editTitle": "Editar lugar",
-      "description": "Guarda una dirección como casa, trabajo o favorito.",
-      "typeLabel": "Tipo de lugar",
+      "description": "Guarda una dirección en tus lugares.",
       "nameLabel": "Nombre",
       "namePlaceholder": "Ej. Gimnasio",
       "addressLabel": "Dirección",
       "addressPlaceholder": "Ej. 24 Camden High Street, Londres",
+      "useAsHome": "Usar como mi casa",
       "save": "Guardar",
       "cancel": "Cancelar",
       "errors": {

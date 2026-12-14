@@ -1,17 +1,15 @@
 <script setup lang="ts">
 import type { FormError } from '@nuxt/ui'
-import type { Place, PlaceType } from '#shared/types/place'
+import type { Place } from '#shared/types/place'
 
 export interface PlaceFormPayload {
-  type: PlaceType
   name: string
   address: string
+  isHome: boolean
 }
 
 const props = defineProps<{
   place: Place | null
-  hasHome: boolean
-  hasWork: boolean
 }>()
 
 const open = defineModel<boolean>('open', { required: true })
@@ -24,61 +22,26 @@ const { t } = useI18n()
 
 const formRef = useTemplateRef('formRef')
 const state = reactive<PlaceFormPayload>({
-  type: 'favorite',
   name: '',
-  address: ''
+  address: '',
+  isHome: false
 })
 
 const isEditing = computed(() => props.place !== null)
 
-const typeOptions = computed(() => [
-  {
-    value: 'home' as const,
-    label: t('places.types.home'),
-    icon: 'i-lucide-home',
-    disabled: props.hasHome && props.place?.type !== 'home'
-  },
-  {
-    value: 'work' as const,
-    label: t('places.types.work'),
-    icon: 'i-lucide-briefcase',
-    disabled: props.hasWork && props.place?.type !== 'work'
-  },
-  {
-    value: 'favorite' as const,
-    label: t('places.types.favorite'),
-    icon: 'i-lucide-star',
-    disabled: false
-  }
-])
-
-function defaultNameForType(type: PlaceType): string {
-  if (type === 'home') return t('places.types.home')
-  if (type === 'work') return t('places.types.work')
-  return ''
-}
-
 watch(open, (isOpen) => {
   if (!isOpen) return
   if (props.place) {
-    state.type = props.place.type
     state.name = props.place.name
     state.address = props.place.address
+    state.isHome = props.place.isHome
   } else {
-    state.type = 'favorite'
     state.name = ''
     state.address = ''
+    state.isHome = false
   }
   formRef.value?.clear()
 })
-
-function selectType(nextType: PlaceType) {
-  const prevDefault = defaultNameForType(state.type)
-  state.type = nextType
-  if (!state.name.trim() || state.name.trim() === prevDefault) {
-    state.name = defaultNameForType(nextType)
-  }
-}
 
 function validate(formState: PlaceFormPayload): FormError[] {
   const errors: FormError[] = []
@@ -93,9 +56,9 @@ function validate(formState: PlaceFormPayload): FormError[] {
 
 function onSubmit() {
   emit('save', {
-    type: state.type,
     name: state.name.trim(),
-    address: state.address.trim()
+    address: state.address.trim(),
+    isHome: state.isHome
   })
   open.value = false
 }
@@ -117,37 +80,6 @@ function onSubmit() {
         class="flex flex-col gap-4"
         @submit="onSubmit"
       >
-        <UFormField :label="$t('places.form.typeLabel')" name="type">
-          <div
-            role="group"
-            :aria-label="$t('places.form.typeLabel')"
-            class="grid grid-cols-3 gap-2"
-          >
-            <button
-              v-for="option in typeOptions"
-              :key="option.value"
-              type="button"
-              :disabled="option.disabled"
-              :aria-pressed="state.type === option.value"
-              class="flex flex-col items-center justify-center gap-1.5 rounded-xl border px-3 py-3 text-sm font-bold transition-colors"
-              :class="[
-                state.type === option.value
-                  ? 'border-primary bg-primary/10 text-primary'
-                  : 'border-default bg-default text-highlighted hover:border-accented',
-                option.disabled && 'cursor-not-allowed opacity-45 hover:border-default'
-              ]"
-              @click="selectType(option.value)"
-            >
-              <UIcon
-                :name="option.icon"
-                class="size-5 shrink-0"
-                :class="state.type === option.value ? 'text-primary' : 'text-muted'"
-              />
-              <span>{{ option.label }}</span>
-            </button>
-          </div>
-        </UFormField>
-
         <UFormField :label="$t('places.form.nameLabel')" name="name">
           <UInput
             v-model="state.name"
@@ -167,6 +99,12 @@ function onSubmit() {
             @update:model-value="formRef?.clear('address')"
           />
         </UFormField>
+
+        <UCheckbox
+          v-model="state.isHome"
+          :label="$t('places.form.useAsHome')"
+          size="sm"
+        />
 
         <div class="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <UButton

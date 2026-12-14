@@ -29,22 +29,17 @@
     "delete": "Delete",
     "editAria": "Edit {name}",
     "deleteAria": "Delete {name}",
-    "types": {
-      "home": "Home",
-      "work": "Work",
-      "favorite": "Favorite"
-    },
     "emptyTitle": "No saved places yet",
-    "emptyMessage": "Add your home, work, or favorite places to plan trips faster.",
+    "emptyMessage": "Add your home or favorite places to plan trips faster.",
     "form": {
       "addTitle": "Add place",
       "editTitle": "Edit place",
-      "description": "Save an address as home, work, or a favorite.",
-      "typeLabel": "Place type",
+      "description": "Save an address to your places.",
       "nameLabel": "Name",
       "namePlaceholder": "e.g. Gym",
       "addressLabel": "Address",
       "addressPlaceholder": "e.g. 24 Camden High Street, London",
+      "useAsHome": "Use as my home",
       "save": "Save",
       "cancel": "Cancel",
       "errors": {

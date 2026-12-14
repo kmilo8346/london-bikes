@@ -1,10 +1,8 @@
-export type PlaceType = 'home' | 'work' | 'favorite'
-
 export interface Place {
   id: string
-  type: PlaceType
   name: string
   address: string
+  isHome: boolean
   lat: number
   lng: number
 }

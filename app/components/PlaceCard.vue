@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Place, PlaceType } from '#shared/types/place'
+import type { Place } from '#shared/types/place'
 
 const props = defineProps<{
   place: Place
@@ -10,13 +10,7 @@ defineEmits<{
   delete: [place: Place]
 }>()
 
-const PLACE_ICONS: Record<PlaceType, string> = {
-  home: 'i-lucide-home',
-  work: 'i-lucide-briefcase',
-  favorite: 'i-lucide-star'
-}
-
-const iconName = computed(() => PLACE_ICONS[props.place.type])
+const iconName = computed(() => (props.place.isHome ? 'i-lucide-home' : 'i-lucide-star'))
 </script>
 
 <template>
