@@ -171,7 +171,15 @@ async function resend() {
 
         <UForm ref="verifyForm" :state="verify" :validate="validateVerify" :validate-on="[]" class="mt-8 space-y-6" @submit="onSubmit">
           <UFormField name="code" :ui="{ root: 'flex justify-center', error: 'text-center' }">
-            <UPinInput v-model="verify.code" :length="6" type="number" otp autofocus size="xl" />
+            <UPinInput
+              v-model="verify.code"
+              :length="6"
+              type="number"
+              otp
+              autofocus
+              size="xl"
+              @update:model-value="verifyForm?.clear('code')"
+            />
           </UFormField>
           <UButton type="submit" block size="lg" color="primary" :loading="isVerifying" :disabled="isResending">
             {{ $t('verify.submit') }}
