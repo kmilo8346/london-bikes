@@ -169,7 +169,7 @@ async function resend() {
           </p>
         </div>
 
-        <UForm ref="verifyForm" :state="verify" :validate="validateVerify" class="mt-8 space-y-6" @submit="onSubmit">
+        <UForm ref="verifyForm" :state="verify" :validate="validateVerify" :validate-on="[]" class="mt-8 space-y-6" @submit="onSubmit">
           <UFormField name="code" :ui="{ root: 'flex justify-center', error: 'text-center' }">
             <UPinInput v-model="verify.code" :length="6" type="number" otp autofocus size="xl" />
           </UFormField>
