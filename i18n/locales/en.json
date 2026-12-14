@@ -63,11 +63,20 @@
     "submit": "Verify account",
     "noCode": "Didn't receive the code?",
     "resend": "Resend",
+    "resending": "Resending…",
+    "resendIn": "Resend in {seconds}s",
     "resent": "Code sent again",
     "resentHint": "Check your inbox.",
+    "missingEmailTitle": "Missing email address",
+    "missingEmailHint": "Go back to log in or sign up to receive a verification code.",
+    "backToAuth": "Go to log in",
     "errors": {
       "codeRequired": "Enter the 6-digit code",
-      "invalidCode": "The code is incorrect or has expired"
+      "invalidCode": "The code is incorrect or has expired",
+      "tooManyRequests": "Please wait a moment",
+      "tooManyRequestsHint": "We recently sent a code. Please try again in a few seconds.",
+      "invalidEmail": "Couldn't resend the code",
+      "invalidEmailHint": "Go back to log in or sign up to receive a new code."
     }
   },
   "explorer": {

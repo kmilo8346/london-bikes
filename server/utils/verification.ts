@@ -3,9 +3,43 @@ import { usePrisma } from '../database/client'
 
 const CODE_TTL_MS = 10 * 60 * 1000
 const MAX_ATTEMPTS = 5
+export const RESEND_COOLDOWN_MS = 60 * 1000
 
 function hashCode(code: string): string {
   return createHash('sha256').update(code).digest('hex')
+}
+
+export type ResendIssueResult =
+  | { issued: true; code: string }
+  | { issued: false; retryAfter: number }
+
+export async function issueVerificationCodeWithCooldown(userId: string): Promise<ResendIssueResult> {
+  const prisma = usePrisma()
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`resend:${userId}`}))`
+
+    const latest = await tx.emailVerificationCode.findFirst({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+      select: { createdAt: true },
+    })
+    if (latest) {
+      const remainingMs = RESEND_COOLDOWN_MS - (Date.now() - latest.createdAt.getTime())
+      if (remainingMs > 0) {
+        return { issued: false, retryAfter: Math.ceil(remainingMs / 1000) }
+      }
+    }
+
+    const code = randomInt(0, 1_000_000).toString().padStart(6, '0')
+    await tx.emailVerificationCode.updateMany({
+      where: { userId, consumedAt: null },
+      data: { consumedAt: new Date() },
+    })
+    await tx.emailVerificationCode.create({
+      data: { userId, codeHash: hashCode(code), expiresAt: new Date(Date.now() + CODE_TTL_MS) },
+    })
+    return { issued: true, code }
+  })
 }
 
 export async function issueVerificationCode(userId: string): Promise<string> {
