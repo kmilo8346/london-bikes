@@ -118,12 +118,17 @@ function onSubmit() {
         @submit="onSubmit"
       >
         <UFormField :label="$t('places.form.typeLabel')" name="type">
-          <div class="grid grid-cols-3 gap-2">
+          <div
+            role="group"
+            :aria-label="$t('places.form.typeLabel')"
+            class="grid grid-cols-3 gap-2"
+          >
             <button
               v-for="option in typeOptions"
               :key="option.value"
               type="button"
               :disabled="option.disabled"
+              :aria-pressed="state.type === option.value"
               class="flex flex-col items-center justify-center gap-1.5 rounded-xl border px-3 py-3 text-sm font-bold transition-colors"
               :class="[
                 state.type === option.value
