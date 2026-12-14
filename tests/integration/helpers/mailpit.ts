@@ -21,20 +21,33 @@ function mailpitBaseUrl(): string {
   return process.env.MAILPIT_URL || 'http://localhost:8025'
 }
 
-export async function clearMailpit(): Promise<void> {
-  const res = await fetch(`${mailpitBaseUrl()}/api/v1/messages`, { method: 'DELETE' })
-  if (!res.ok) {
-    throw new Error(`Failed to clear Mailpit messages: ${res.status}`)
-  }
+function matchesDomain(msg: MailpitMessageSummary, domain: string): boolean {
+  const suffix = `@${domain.toLowerCase()}`
+  return msg.To.some(recipient => recipient.Address.toLowerCase().endsWith(suffix))
 }
 
-export async function listMailpitMessages(): Promise<MailpitMessageSummary[]> {
-  const res = await fetch(`${mailpitBaseUrl()}/api/v1/messages`)
+export async function listMailpitMessages(domain?: string): Promise<MailpitMessageSummary[]> {
+  const res = await fetch(`${mailpitBaseUrl()}/api/v1/messages?limit=500`)
   if (!res.ok) {
     throw new Error(`Failed to list Mailpit messages: ${res.status}`)
   }
   const data = (await res.json()) as { messages?: MailpitMessageSummary[] }
-  return data.messages ?? []
+  const messages = data.messages ?? []
+  return domain ? messages.filter(m => matchesDomain(m, domain)) : messages
+}
+
+export async function clearMailpitForDomain(domain: string): Promise<void> {
+  const messages = await listMailpitMessages(domain)
+  if (messages.length === 0) return
+
+  const res = await fetch(`${mailpitBaseUrl()}/api/v1/messages`, {
+    method: 'DELETE',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ IDs: messages.map(m => m.ID) }),
+  })
+  if (!res.ok) {
+    throw new Error(`Failed to delete Mailpit messages: ${res.status}`)
+  }
 }
 
 export async function getMailpitMessage(id: string): Promise<MailpitMessage> {
@@ -45,14 +58,18 @@ export async function getMailpitMessage(id: string): Promise<MailpitMessage> {
   return (await res.json()) as MailpitMessage
 }
 
-export async function waitForMailpitMessages(expectedCount: number, timeoutMs = 5000): Promise<MailpitMessageSummary[]> {
+export async function waitForMailpitMessages(
+  expectedCount: number,
+  domain?: string,
+  timeoutMs = 5000,
+): Promise<MailpitMessageSummary[]> {
   const deadline = Date.now() + timeoutMs
   while (Date.now() < deadline) {
-    const messages = await listMailpitMessages()
+    const messages = await listMailpitMessages(domain)
     if (messages.length >= expectedCount) return messages
     await new Promise(r => setTimeout(r, 100))
   }
-  const finalMessages = await listMailpitMessages()
+  const finalMessages = await listMailpitMessages(domain)
   throw new Error(`Expected ${expectedCount} Mailpit message(s), got ${finalMessages.length}`)
 }
 

@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { usePrisma } from '~~/server/database/client'
 import { createHttpClient, type HttpClient } from './helpers/http'
 import {
-  clearMailpit,
+  clearMailpitForDomain,
   extractVerificationCode,
   getMailpitMessage,
   listMailpitMessages,
@@ -20,12 +20,14 @@ interface ErrorBody {
 }
 
 const VALID_PASSWORD = 'Password123!'
+const TEST_DOMAIN = 'auth-test.london-bikes.local'
+const testEmail = (local: string) => `${local}@${TEST_DOMAIN}`
 
 async function signupAndGetCode(client: HttpClient, email: string, password = VALID_PASSWORD) {
-  const before = (await listMailpitMessages()).length
+  const before = (await listMailpitMessages(TEST_DOMAIN)).length
   const res = await client.post<{ email: string }>('/api/auth/signup', { email, password })
   expect(res.status).toBe(201)
-  const messages = await waitForMailpitMessages(before + 1)
+  const messages = await waitForMailpitMessages(before + 1, TEST_DOMAIN)
   const newest = messages[0]!
   const full = await getMailpitMessage(newest.ID)
   const code = extractVerificationCode(full.Text)
@@ -45,19 +47,19 @@ describe('auth API integration', () => {
 
   beforeEach(async () => {
     await prisma.user.deleteMany()
-    await clearMailpit()
+    await clearMailpitForDomain(TEST_DOMAIN)
   })
 
   afterAll(async () => {
     await prisma.user.deleteMany()
-    await clearMailpit()
+    await clearMailpitForDomain(TEST_DOMAIN)
     await prisma.$disconnect()
   })
 
   describe('end-to-end auth flow & Mailpit delivery', () => {
     it('completes signup → Mailpit code → verify-email → me → logout → login → me', async () => {
       const client = createHttpClient()
-      const email = 'rider@example.com'
+      const email = testEmail('rider')
 
       // 1. Signup sends verification email and does NOT set a session cookie
       const signupRes = await client.post<{ email: string }>('/api/auth/signup', {
@@ -69,7 +71,7 @@ describe('auth API integration', () => {
       expect(client.getCookie('session')).toBeUndefined()
 
       // 2. Mailpit receives exactly 1 email with matching 6-digit code in text and HTML
-      const messages = await waitForMailpitMessages(1)
+      const messages = await waitForMailpitMessages(1, TEST_DOMAIN)
       expect(messages).toHaveLength(1)
       const mail = await getMailpitMessage(messages[0]!.ID)
       expect(mail.From.Address).toBe('no-reply@london-bikes.local')
@@ -147,12 +149,12 @@ describe('auth API integration', () => {
         expect(res.status).toBe(400)
       }
 
-      expect(await listMailpitMessages()).toHaveLength(0)
+      expect(await listMailpitMessages(TEST_DOMAIN)).toHaveLength(0)
     })
 
     it('rejects malformed email addresses with 400 and sends no email', async () => {
       const client = createHttpClient()
-      const badEmails = ['', '   ', 'not-an-email', '@example.com', 'user@', 'user@domain', 'a b@example.com']
+      const badEmails = ['', '   ', 'not-an-email', '@auth-test.london-bikes.local', 'user@', 'user@domain', 'a b@auth-test.london-bikes.local']
 
       for (const email of badEmails) {
         const res = await client.post<ErrorBody>('/api/auth/signup', {
@@ -162,65 +164,65 @@ describe('auth API integration', () => {
         expect(res.status).toBe(400)
       }
 
-      expect(await listMailpitMessages()).toHaveLength(0)
+      expect(await listMailpitMessages(TEST_DOMAIN)).toHaveLength(0)
     })
 
     it('rejects passwords shorter than 8 characters with 400 and sends no email', async () => {
       const client = createHttpClient()
       const res = await client.post<ErrorBody>('/api/auth/signup', {
-        email: 'short@example.com',
+        email: testEmail('short'),
         password: '1234567',
       })
       expect(res.status).toBe(400)
-      expect(await listMailpitMessages()).toHaveLength(0)
+      expect(await listMailpitMessages(TEST_DOMAIN)).toHaveLength(0)
     })
 
     it('rejects a password consisting only of spaces with 400', async () => {
       const client = createHttpClient()
       const res = await client.post<ErrorBody>('/api/auth/signup', {
-        email: 'spaces@example.com',
+        email: testEmail('spaces'),
         password: '        ',
       })
       expect(res.status).toBe(400)
-      expect(await listMailpitMessages()).toHaveLength(0)
+      expect(await listMailpitMessages(TEST_DOMAIN)).toHaveLength(0)
     })
 
     it('rejects overly long passwords (> 128 chars) with 400', async () => {
       const client = createHttpClient()
       const res = await client.post<ErrorBody>('/api/auth/signup', {
-        email: 'huge@example.com',
+        email: testEmail('huge'),
         password: 'a'.repeat(500),
       })
       expect(res.status).toBe(400)
-      expect(await listMailpitMessages()).toHaveLength(0)
+      expect(await listMailpitMessages(TEST_DOMAIN)).toHaveLength(0)
     })
 
     it('normalizes email (trim + lowercase) in DB response and Mailpit recipient', async () => {
       const client = createHttpClient()
-      const { res, message } = await signupAndGetCode(client, '  Mixed.User@Example.COM  ')
+      const { res, message } = await signupAndGetCode(client, `  Mixed.User@${TEST_DOMAIN.toUpperCase()}  `)
 
-      expect(res.body).toEqual({ email: 'mixed.user@example.com' })
-      expect(message.To.map(t => t.Address)).toEqual(['mixed.user@example.com'])
+      expect(res.body).toEqual({ email: testEmail('mixed.user') })
+      expect(message.To.map(t => t.Address)).toEqual([testEmail('mixed.user')])
     })
 
     it('returns 409 email_already_registered for an already-verified email and sends no new email', async () => {
-      await createVerifiedUser('taken@example.com')
-      await clearMailpit()
+      await createVerifiedUser(testEmail('taken'))
+      await clearMailpitForDomain(TEST_DOMAIN)
 
       const client = createHttpClient()
       const res = await client.post<ErrorBody>('/api/auth/signup', {
-        email: 'TAKEN@example.com',
+        email: `TAKEN@${TEST_DOMAIN}`,
         password: 'AnotherPassword1!',
       })
 
       expect(res.status).toBe(409)
       expect(res.body.message).toBe('email_already_registered')
-      expect(await listMailpitMessages()).toHaveLength(0)
+      expect(await listMailpitMessages(TEST_DOMAIN)).toHaveLength(0)
     })
 
     it('allows re-signup for an unverified email, invalidates old code, and updates password', async () => {
       const client = createHttpClient()
-      const email = 'retry@example.com'
+      const email = 'retry@auth-test.london-bikes.local'
       const firstPassword = 'FirstPassword1!'
       const secondPassword = 'SecondPassword2!'
 
@@ -257,7 +259,7 @@ describe('auth API integration', () => {
     })
 
     it('handles concurrent signups for the same new email with 409 instead of 500', async () => {
-      const email = 'race@example.com'
+      const email = 'race@auth-test.london-bikes.local'
       const responses = await Promise.all(
         Array.from({ length: 5 }, () =>
           createHttpClient().post('/api/auth/signup', { email, password: VALID_PASSWORD }),
@@ -292,7 +294,7 @@ describe('auth API integration', () => {
     it('returns 400 invalid_or_expired_code for a non-existent user', async () => {
       const client = createHttpClient()
       const res = await client.post<ErrorBody>('/api/auth/verify-email', {
-        email: 'ghost@example.com',
+        email: 'ghost@auth-test.london-bikes.local',
         code: '123456',
       })
       expect(res.status).toBe(400)
@@ -302,7 +304,7 @@ describe('auth API integration', () => {
 
     it('rejects a wrong code and does not set a session cookie', async () => {
       const client = createHttpClient()
-      const email = 'wrongcode@example.com'
+      const email = 'wrongcode@auth-test.london-bikes.local'
       const { code } = await signupAndGetCode(client, email)
       const wrongCode = code === '000000' ? '999999' : '000000'
 
@@ -317,11 +319,11 @@ describe('auth API integration', () => {
 
     it('trims surrounding whitespace on a valid code', async () => {
       const client = createHttpClient()
-      const email = 'trimcode@example.com'
+      const email = 'trimcode@auth-test.london-bikes.local'
       const { code } = await signupAndGetCode(client, email)
 
       const res = await client.post<AuthUser>('/api/auth/verify-email', {
-        email: '  TRIMCODE@example.com  ',
+        email: '  TRIMCODE@auth-test.london-bikes.local  ',
         code: `  ${code}  `,
       })
       expect(res.status).toBe(200)
@@ -330,7 +332,7 @@ describe('auth API integration', () => {
 
     it('locks out the code after 5 failed attempts even if the 6th attempt is correct', async () => {
       const client = createHttpClient()
-      const email = 'bruteforce@example.com'
+      const email = 'bruteforce@auth-test.london-bikes.local'
       const { code } = await signupAndGetCode(client, email)
       const wrongCode = code === '111111' ? '222222' : '111111'
 
@@ -354,7 +356,7 @@ describe('auth API integration', () => {
 
     it('rejects an expired verification code', async () => {
       const client = createHttpClient()
-      const email = 'expired@example.com'
+      const email = 'expired@auth-test.london-bikes.local'
       const { code } = await signupAndGetCode(client, email)
 
       await prisma.emailVerificationCode.updateMany({
@@ -370,11 +372,11 @@ describe('auth API integration', () => {
     it('rejects a valid code belonging to another user', async () => {
       const clientA = createHttpClient()
       const clientB = createHttpClient()
-      const { code: codeA } = await signupAndGetCode(clientA, 'user-a@example.com')
-      await signupAndGetCode(clientB, 'user-b@example.com')
+      const { code: codeA } = await signupAndGetCode(clientA, 'user-a@auth-test.london-bikes.local')
+      await signupAndGetCode(clientB, 'user-b@auth-test.london-bikes.local')
 
       const res = await clientB.post<ErrorBody>('/api/auth/verify-email', {
-        email: 'user-b@example.com',
+        email: 'user-b@auth-test.london-bikes.local',
         code: codeA,
       })
       expect(res.status).toBe(400)
@@ -382,7 +384,7 @@ describe('auth API integration', () => {
     })
 
     it('rejects fake or reused codes on an already-verified account with 400 (no user enumeration)', async () => {
-      const { user, code } = await createVerifiedUser('verified@example.com')
+      const { user, code } = await createVerifiedUser('verified@auth-test.london-bikes.local')
 
       const attacker = createHttpClient()
       const fakeRes = await attacker.post<ErrorBody>('/api/auth/verify-email', {
@@ -422,7 +424,7 @@ describe('auth API integration', () => {
     it('returns 401 invalid credentials for a non-existent user', async () => {
       const client = createHttpClient()
       const res = await client.post<ErrorBody>('/api/auth/login', {
-        email: 'nobody@example.com',
+        email: 'nobody@auth-test.london-bikes.local',
         password: VALID_PASSWORD,
       })
       expect(res.status).toBe(401)
@@ -432,7 +434,7 @@ describe('auth API integration', () => {
 
     it('returns 403 email_not_verified for an unverified user with the correct password', async () => {
       const client = createHttpClient()
-      const email = 'unverified@example.com'
+      const email = 'unverified@auth-test.london-bikes.local'
       await signupAndGetCode(client, email, VALID_PASSWORD)
 
       const res = await client.post<ErrorBody>('/api/auth/login', {
@@ -446,7 +448,7 @@ describe('auth API integration', () => {
 
     it('returns 401 (not 403) for an unverified user with the wrong password', async () => {
       const client = createHttpClient()
-      const email = 'unverified-wrongpass@example.com'
+      const email = 'unverified-wrongpass@auth-test.london-bikes.local'
       await signupAndGetCode(client, email, VALID_PASSWORD)
 
       const res = await client.post<ErrorBody>('/api/auth/login', {
@@ -459,17 +461,17 @@ describe('auth API integration', () => {
     })
 
     it('returns 401 for a verified user with the wrong password or trailing space', async () => {
-      await createVerifiedUser('checked@example.com', VALID_PASSWORD)
+      await createVerifiedUser('checked@auth-test.london-bikes.local', VALID_PASSWORD)
       const client = createHttpClient()
 
       const wrong = await client.post<ErrorBody>('/api/auth/login', {
-        email: 'checked@example.com',
+        email: 'checked@auth-test.london-bikes.local',
         password: 'WrongPassword99!',
       })
       expect(wrong.status).toBe(401)
 
       const trailingSpace = await client.post<ErrorBody>('/api/auth/login', {
-        email: 'checked@example.com',
+        email: 'checked@auth-test.london-bikes.local',
         password: `${VALID_PASSWORD} `,
       })
       expect(trailingSpace.status).toBe(401)
@@ -477,11 +479,11 @@ describe('auth API integration', () => {
     })
 
     it('accepts login with uppercase/padded email for a verified user', async () => {
-      const { user } = await createVerifiedUser('case@example.com', VALID_PASSWORD)
+      const { user } = await createVerifiedUser('case@auth-test.london-bikes.local', VALID_PASSWORD)
       const client = createHttpClient()
 
       const res = await client.post<AuthUser>('/api/auth/login', {
-        email: '  CASE@Example.COM  ',
+        email: '  CASE@Auth-Test.London-Bikes.LOCAL  ',
         password: VALID_PASSWORD,
       })
       expect(res.status).toBe(200)
@@ -515,7 +517,7 @@ describe('auth API integration', () => {
     })
 
     it('returns 401 from /api/auth/me if the user was deleted from the database', async () => {
-      const { client, user } = await createVerifiedUser('deleted@example.com')
+      const { client, user } = await createVerifiedUser('deleted@auth-test.london-bikes.local')
 
       const beforeDelete = await client.get<AuthUser>('/api/auth/me')
       expect(beforeDelete.status).toBe(200)
