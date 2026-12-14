@@ -3,12 +3,14 @@
     "title": "London en bici"
   },
   "header": {
+    "enter": "Log in",
     "login": "Log in",
     "signup": "Sign up",
     "logout": "Log out"
   },
   "nav": {
     "label": "Private navigation",
+    "openMenu": "Open menu",
     "nearHome": "Near Home",
     "plan": "Plan trip",
     "favorites": "My places"
