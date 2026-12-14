@@ -7,11 +7,8 @@ export default defineEventHandler(async (event) => {
   }
 
   const user = await usePrisma().user.findUnique({ where: { email: email.trim().toLowerCase() } })
-  if (!user) {
+  if (!user || user.emailVerifiedAt) {
     throw createError({ statusCode: 400, message: 'invalid_or_expired_code' })
-  }
-  if (user.emailVerifiedAt) {
-    return { id: user.id, email: user.email }
   }
 
   const ok = await consumeVerificationCode(user.id, code.trim())
