@@ -432,24 +432,46 @@ describe('auth API integration', () => {
       expect(client.getCookie('session')).toBeUndefined()
     })
 
-    it('returns 403 email_not_verified for an unverified user with the correct password', async () => {
+    it('returns verificationRequired, sends a new code via Mailpit, invalidates old code, and sets no cookie for an unverified user with the correct password', async () => {
       const client = createHttpClient()
-      const email = 'unverified@auth-test.london-bikes.local'
-      await signupAndGetCode(client, email, VALID_PASSWORD)
+      const email = testEmail('unverified')
+      const { code: firstCode } = await signupAndGetCode(client, email, VALID_PASSWORD)
+      await clearMailpitForDomain(TEST_DOMAIN)
 
-      const res = await client.post<ErrorBody>('/api/auth/login', {
+      const res = await client.post<{ email: string, verificationRequired: boolean }>('/api/auth/login', {
         email,
         password: VALID_PASSWORD,
       })
-      expect(res.status).toBe(403)
-      expect(res.body.message).toBe('email_not_verified')
+      expect(res.status).toBe(200)
+      expect(res.body).toEqual({ email, verificationRequired: true })
       expect(client.getCookie('session')).toBeUndefined()
+
+      // A new verification email was sent via Mailpit
+      const messages = await waitForMailpitMessages(1, TEST_DOMAIN)
+      expect(messages).toHaveLength(1)
+      const mail = await getMailpitMessage(messages[0]!.ID)
+      const secondCode = extractVerificationCode(mail.Text)
+
+      // Previous code is invalidated; new code completes verification
+      const oldCodeRes = await client.post<ErrorBody>('/api/auth/verify-email', {
+        email,
+        code: firstCode,
+      })
+      expect(oldCodeRes.status).toBe(400)
+
+      const newCodeRes = await client.post<AuthUser>('/api/auth/verify-email', {
+        email,
+        code: secondCode,
+      })
+      expect(newCodeRes.status).toBe(200)
+      expect(client.getCookie('session')).toBeTruthy()
     })
 
-    it('returns 401 (not 403) for an unverified user with the wrong password', async () => {
+    it('returns 401 and sends no email for an unverified user with the wrong password', async () => {
       const client = createHttpClient()
-      const email = 'unverified-wrongpass@auth-test.london-bikes.local'
+      const email = testEmail('unverified-wrongpass')
       await signupAndGetCode(client, email, VALID_PASSWORD)
+      await clearMailpitForDomain(TEST_DOMAIN)
 
       const res = await client.post<ErrorBody>('/api/auth/login', {
         email,
@@ -458,6 +480,7 @@ describe('auth API integration', () => {
       expect(res.status).toBe(401)
       expect(res.body.message).toBe('invalid credentials')
       expect(client.getCookie('session')).toBeUndefined()
+      expect(await listMailpitMessages(TEST_DOMAIN)).toHaveLength(0)
     })
 
     it('returns 401 for a verified user with the wrong password or trailing space', async () => {
