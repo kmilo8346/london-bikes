@@ -9,15 +9,37 @@ function hashCode(code: string): string {
   return createHash('sha256').update(code).digest('hex')
 }
 
-export async function getResendRetryAfterSeconds(userId: string): Promise<number> {
-  const latest = await usePrisma().emailVerificationCode.findFirst({
-    where: { userId },
-    orderBy: { createdAt: 'desc' },
-    select: { createdAt: true },
+export type ResendIssueResult =
+  | { issued: true; code: string }
+  | { issued: false; retryAfter: number }
+
+export async function issueVerificationCodeWithCooldown(userId: string): Promise<ResendIssueResult> {
+  const prisma = usePrisma()
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`
+
+    const latest = await tx.emailVerificationCode.findFirst({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+      select: { createdAt: true },
+    })
+    if (latest) {
+      const remainingMs = RESEND_COOLDOWN_MS - (Date.now() - latest.createdAt.getTime())
+      if (remainingMs > 0) {
+        return { issued: false, retryAfter: Math.ceil(remainingMs / 1000) }
+      }
+    }
+
+    const code = randomInt(0, 1_000_000).toString().padStart(6, '0')
+    await tx.emailVerificationCode.updateMany({
+      where: { userId, consumedAt: null },
+      data: { consumedAt: new Date() },
+    })
+    await tx.emailVerificationCode.create({
+      data: { userId, codeHash: hashCode(code), expiresAt: new Date(Date.now() + CODE_TTL_MS) },
+    })
+    return { issued: true, code }
   })
-  if (!latest) return 0
-  const remainingMs = RESEND_COOLDOWN_MS - (Date.now() - latest.createdAt.getTime())
-  return remainingMs > 0 ? Math.ceil(remainingMs / 1000) : 0
 }
 
 export async function issueVerificationCode(userId: string): Promise<string> {

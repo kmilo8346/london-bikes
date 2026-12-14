@@ -648,5 +648,29 @@ describe('auth API integration', () => {
       expect(newVerify.body.email).toBe(email)
       expect(client.getCookie('session')).toBeTruthy()
     })
+
+    it('serializes concurrent resend requests so only one succeeds and the rest get 429', async () => {
+      const client = createHttpClient()
+      const email = testEmail('resend-concurrent')
+      await signupAndGetCode(client, email)
+      await clearMailpitForDomain(TEST_DOMAIN)
+
+      await prisma.emailVerificationCode.updateMany({
+        where: { user: { email } },
+        data: { createdAt: new Date(Date.now() - 61_000) },
+      })
+
+      const responses = await Promise.all([
+        createHttpClient().post('/api/auth/resend-verification', { email }),
+        createHttpClient().post('/api/auth/resend-verification', { email }),
+        createHttpClient().post('/api/auth/resend-verification', { email }),
+      ])
+
+      const statuses = responses.map(r => r.status).sort((a, b) => a - b)
+      expect(statuses).toEqual([200, 429, 429])
+
+      const messages = await waitForMailpitMessages(1, TEST_DOMAIN)
+      expect(messages).toHaveLength(1)
+    })
   })
 })

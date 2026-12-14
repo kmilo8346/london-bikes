@@ -18,18 +18,17 @@ export default defineEventHandler(async (event) => {
     return { ok: true }
   }
 
-  const retryAfter = await getResendRetryAfterSeconds(user.id)
-  if (retryAfter > 0) {
-    setResponseHeader(event, 'Retry-After', retryAfter)
+  const result = await issueVerificationCodeWithCooldown(user.id)
+  if (!result.issued) {
+    setResponseHeader(event, 'Retry-After', result.retryAfter)
     throw createError({
       statusCode: 429,
       message: 'too_many_requests',
-      data: { retryAfter },
+      data: { retryAfter: result.retryAfter },
     })
   }
 
-  const code = await issueVerificationCode(user.id)
-  await sendVerificationEmail(user.email, code)
+  await sendVerificationEmail(user.email, result.code)
 
   return { ok: true }
 })
