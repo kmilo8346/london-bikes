@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import type { FormError } from '@nuxt/ui'
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+definePageMeta({
+  middleware: 'guest'
+})
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const route = useRoute()
+const auth = useAuthStore()
 const { t } = useI18n()
 
 const email = computed(() => String(route.query.email ?? '').trim())
@@ -49,7 +53,11 @@ async function onSubmit() {
   if (isVerifying.value || isResending.value || !hasValidEmail.value) return
   isVerifying.value = true
   try {
-    await $fetch('/api/auth/verify-email', { method: 'POST', body: { email: email.value, code: verify.code.join('') } })
+    const user = await $fetch<AuthUser>('/api/auth/verify-email', {
+      method: 'POST',
+      body: { email: email.value, code: verify.code.join('') }
+    })
+    auth.setUser(user)
   } catch (error) {
     if ((error as { statusCode?: number } | undefined)?.statusCode === 400) {
       verifyForm.value?.setErrors([{ name: 'code', message: t('verify.errors.invalidCode') }], 'code')
@@ -65,7 +73,7 @@ async function onSubmit() {
   } finally {
     isVerifying.value = false
   }
-  await navigateTo('/plan')
+  await navigateTo(resolveAuthRedirect(route.query.redirect))
 }
 
 async function resend() {

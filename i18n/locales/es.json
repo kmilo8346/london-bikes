@@ -4,7 +4,19 @@
   },
   "header": {
     "login": "Iniciar sesión",
-    "signup": "Crear cuenta"
+    "signup": "Crear cuenta",
+    "logout": "Cerrar sesión"
+  },
+  "nav": {
+    "label": "Navegación privada",
+    "nearHome": "Cerca de Casa",
+    "plan": "Planificar viaje",
+    "favorites": "Mis lugares"
+  },
+  "nearHome": {
+    "setup": "Configurar Casa",
+    "setupTitle": "Configurar Casa",
+    "back": "Volver a Cerca de Casa"
   },
   "common": {
     "backToMap": "Volver al mapa"

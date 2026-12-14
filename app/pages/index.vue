@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import type { MapBounds, Station, StationsEnvelope } from '#shared/types/station'
 
+definePageMeta({
+  middleware: 'guest'
+})
+
 const search = ref('')
 const loading = ref(true)
 const error = ref(false)
@@ -121,7 +125,12 @@ function onSelect(station: Station) {
           </template>
         </div>
         <div class="border-t border-default px-5 py-4">
-          <UButton block size="lg" color="primary" to="/auth">
+          <UButton
+            block
+            size="lg"
+            color="primary"
+            :to="{ path: '/auth', query: { redirect: '/plan' } }"
+          >
             {{ $t('explorer.loginCta') }}
           </UButton>
           <p class="mt-2 text-xs italic text-dimmed">{{ $t('explorer.availabilityNote') }}</p>
