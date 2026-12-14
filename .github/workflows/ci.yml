@@ -22,8 +22,15 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      mailpit:
+        image: axllent/mailpit:v1.27.1
+        ports:
+          - 1025:1025
+          - 8025:8025
     env:
       DATABASE_URL: postgresql://london:london@localhost:5432/london_bikes?schema=public
+      MAILPIT_URL: http://localhost:8025
+      SESSION_SECRET: ci-test-session-secret-minimum-32-characters-long
     steps:
       - uses: actions/checkout@v6
 

@@ -1,7 +1,17 @@
+import { usePrisma } from '../../database/client'
+
 export default defineEventHandler(async (event) => {
-  const user = await getSessionUser(event)
-  if (!user) {
+  const sessionUser = await getSessionUser(event)
+  if (!sessionUser) {
     throw createError({ statusCode: 401, message: 'not_authenticated' })
   }
-  return { id: user.userId, email: user.email }
+  const user = await usePrisma().user.findUnique({
+    where: { id: sessionUser.userId },
+    select: { id: true, email: true },
+  })
+  if (!user) {
+    await clearSessionUser(event)
+    throw createError({ statusCode: 401, message: 'not_authenticated' })
+  }
+  return { id: user.id, email: user.email }
 })
