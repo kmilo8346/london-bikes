@@ -46,17 +46,20 @@ Railway only deploys after this `check` succeeds ("Wait for CI"). Do not wait on
 
 ## 4. Monitor the Railway deploy
 
-`RAILWAY_TOKEN` lives in `.env` (gitignored; it is a Railway project token scoped to this project + production). The CLI does not read dotenv itself — source it first. Never print the token value.
+`RAILWAY_TOKEN` is a Railway project token scoped to this project + production. Never print its value.
+
+- **Devin (remote):** use the org secret — bind it in the command env (`RAILWAY_TOKEN=secret:org:RAILWAY_TOKEN`); it is not injected into the shell automatically.
+- **Local dev:** put it in `.env` (gitignored). The CLI does not read dotenv itself, so source it only when the token isn't already set — an empty `RAILWAY_TOKEN=` in `.env` would otherwise override the secret.
 
 ```bash
-set -a; . ./.env; set +a
+[ -n "$RAILWAY_TOKEN" ] || { set -a; . ./.env; set +a; }; export RAILWAY_TOKEN
 npx -y @railway/cli status                      # service should be Online
 npx -y @railway/cli logs --service server --lines 200
 ```
 
 In the logs look for `prisma migrate deploy` (migrations applying or "No pending migrations"), then the server starting. A full build+deploy takes ~5-8 min. A short `502 Application failed to respond` during cutover is normal.
 
-If `RAILWAY_TOKEN` is missing/expired, ask the user to create a new one: railway.app → project → Settings → Tokens.
+If `RAILWAY_TOKEN` is missing/expired (an empty token also shows `Invalid RAILWAY_TOKEN`), ask the user to create a new one: railway.app → project → Settings → Tokens.
 
 ## 5. Verify the deployed version via /api/health
 
