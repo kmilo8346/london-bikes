@@ -3,7 +3,7 @@
 // Local: ensures the Postgres container, creates london_bikes_test if missing,
 // forces DATABASE_URL to it (never touches dev data), migrates, then vitest.
 import { spawn } from 'node:child_process'
-import { ensurePostgres, sh, TEST_URL } from './lib/db.mjs'
+import { ensurePostgres, sh, TEST_URL } from './lib/infra.mjs'
 
 if (!process.env.DATABASE_URL) {
   ensurePostgres()

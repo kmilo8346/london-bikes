@@ -60,6 +60,13 @@ declared in `railway.json`: migrate runs before the server starts, with
 `/api/health` as the health check. `DATABASE_URL` is a Railway variable
 referencing the Postgres service.
 
+## Emails (signup verification)
+
+Local: captured by Mailpit (UI at `http://localhost:8025`). Production: SendGrid
+API (`SENDGRID_API_KEY`), From `kmilo8346@gmail.com`. Caveat: since no custom
+domain is verified, verification emails may land in spam — expected until a
+domain is authenticated.
+
 ## AI usage
 
 Built with Devin (Cognition) for scaffolding, implementation and review.
