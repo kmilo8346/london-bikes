@@ -38,7 +38,11 @@
       "confirmRequired": "Confirma tu contraseña",
       "passwordMismatch": "Las contraseñas no coinciden",
       "submitFailed": "Algo salió mal",
-      "submitFailedHint": "No pudimos procesar tu solicitud. Inténtalo de nuevo."
+      "submitFailedHint": "No pudimos procesar tu solicitud. Inténtalo de nuevo.",
+      "passwordTooShort": "La contraseña debe tener al menos {min} caracteres",
+      "invalidCredentials": "Correo o contraseña incorrectos",
+      "invalidCredentialsHint": "Revisa tus datos e inténtalo de nuevo.",
+      "emailTaken": "Este correo ya está registrado. Inicia sesión."
     }
   },
   "verify": {
