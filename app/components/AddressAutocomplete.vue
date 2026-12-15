@@ -117,15 +117,15 @@ function onInput(value: string) {
   emit('update:modelValue', value)
   emit('clear-selection')
   cancelPendingSearch()
+  suggestions.value = []
+  highlightedIndex.value = -1
   searchError.value = null
   hasSearched.value = false
 
   const trimmed = value.trim()
   if (trimmed.length < MIN_QUERY_LENGTH) {
-    suggestions.value = []
     isOpen.value = false
     isSearching.value = false
-    highlightedIndex.value = -1
     return
   }
 
