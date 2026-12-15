@@ -18,7 +18,9 @@ pnpm lint
 pnpm type-check
 ```
 
-`pnpm dev` auto-starts the Postgres container and waits for it to be healthy.
+`pnpm dev` auto-starts the Postgres and Mailpit containers, applies pending
+migrations, and ensures a verified local demo account
+(`demo@londonbikes.test` / `demo1234`) when `DATABASE_URL` points to localhost.
 If `DATABASE_URL` is unset it points to the local container; copy
 `.env.example` to `.env` to override.
 
