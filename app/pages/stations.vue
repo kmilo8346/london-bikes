@@ -83,11 +83,11 @@ async function loadStations() {
 }
 
 async function refreshStations() {
-  if (usingMockStations.value) return
   try {
     const res = await $fetch<StationsEnvelope>('/api/stations')
     if (res.data.length > 0) {
       stations.value = res.data
+      usingMockStations.value = false
     }
   } catch {
     // Keep last known availability on transient refresh errors.
