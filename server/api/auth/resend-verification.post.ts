@@ -3,7 +3,7 @@ import { usePrisma } from '../../database/client'
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export default defineEventHandler(async (event) => {
-  const { email } = (await readBody<{ email?: string }>(event)) ?? {}
+  const { email, locale } = (await readBody<{ email?: string; locale?: unknown }>(event)) ?? {}
   if (typeof email !== 'string') {
     throw createError({ statusCode: 400, message: 'invalid_email' })
   }
@@ -28,7 +28,8 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  await sendVerificationEmail(user.email, result.code)
+  const emailLocale = resolveEmailLocale(locale, getRequestHeader(event, 'accept-language'))
+  await sendVerificationEmail(user.email, result.code, emailLocale)
 
   return { ok: true }
 })

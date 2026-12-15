@@ -8,7 +8,7 @@ definePageMeta({
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
-const { t } = useI18n()
+const { locale, t } = useI18n()
 
 const tabItems = computed(() => [
   { label: t('auth.login.tab'), value: 'login', slot: 'login' as const },
@@ -44,8 +44,8 @@ function showErrorToast(title: string, description: string) {
 
 async function onSubmit(kind: 'login' | 'signup') {
   const body = kind === 'login'
-    ? { email: login.email, password: login.password }
-    : { email: signup.email, password: signup.password }
+    ? { email: login.email, password: login.password, locale: locale.value }
+    : { email: signup.email, password: signup.password, locale: locale.value }
   let verificationRequired = kind === 'signup'
   try {
     if (kind === 'login') {

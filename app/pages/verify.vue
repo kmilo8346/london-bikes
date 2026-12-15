@@ -8,7 +8,7 @@ definePageMeta({
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const route = useRoute()
 const auth = useAuthStore()
-const { t } = useI18n()
+const { locale, t } = useI18n()
 
 const email = computed(() => String(route.query.email ?? '').trim())
 const hasValidEmail = computed(() => EMAIL_RE.test(email.value))
@@ -88,7 +88,7 @@ async function resend() {
   if (isResending.value || isVerifying.value || cooldownSeconds.value > 0 || !hasValidEmail.value) return
   isResending.value = true
   try {
-    await $fetch('/api/auth/resend-verification', { method: 'POST', body: { email: email.value } })
+    await $fetch('/api/auth/resend-verification', { method: 'POST', body: { email: email.value, locale: locale.value } })
   } catch (error) {
     const action = resolveResendError(error)
     if (action.type === 'rateLimited') {
