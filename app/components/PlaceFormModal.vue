@@ -135,7 +135,6 @@ function onSubmit() {
           <UInput
             v-model="state.name"
             :placeholder="$t('places.form.namePlaceholder')"
-            :maxlength="FAVORITE_MAX_NAME_LENGTH"
             :disabled="saving"
             size="lg"
             class="w-full"
