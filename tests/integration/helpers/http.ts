@@ -18,6 +18,8 @@ export interface HttpClient {
   ): Promise<HttpResponse<T>>
   get<T = unknown>(path: string, headers?: Record<string, string>): Promise<HttpResponse<T>>
   post<T = unknown>(path: string, body?: unknown, headers?: Record<string, string>): Promise<HttpResponse<T>>
+  patch<T = unknown>(path: string, body?: unknown, headers?: Record<string, string>): Promise<HttpResponse<T>>
+  delete<T = unknown>(path: string, headers?: Record<string, string>): Promise<HttpResponse<T>>
   postRaw<T = unknown>(path: string, rawBody: string, headers?: Record<string, string>): Promise<HttpResponse<T>>
   getCookie(name: string): string | undefined
   setCookie(name: string, value: string): void
@@ -118,6 +120,8 @@ export function createHttpClient(baseUrl = getTestBaseUrl()): HttpClient {
     request,
     get: (path, headers) => request(path, { method: 'GET', headers }),
     post: (path, body, headers) => request(path, { method: 'POST', body, headers }),
+    patch: (path, body, headers) => request(path, { method: 'PATCH', body, headers }),
+    delete: (path, headers) => request(path, { method: 'DELETE', headers }),
     postRaw: (path, rawBody, headers) => request(path, { method: 'POST', rawBody, headers }),
     getCookie: name => cookies.get(name),
     setCookie: (name, value) => { cookies.set(name, value) },
