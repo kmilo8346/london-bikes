@@ -12,7 +12,6 @@ definePageMeta({
 type ViewMode = 'near-home' | 'explore'
 type SheetSnap = 'peek' | 'half' | 'full'
 
-const NEAR_HOME_LIMIT = 30
 const ERROR_TOAST_DURATION_MS = 5000
 
 const auth = useAuthStore()
@@ -35,7 +34,7 @@ const viewMode = ref<ViewMode>('explore')
 const homeModalOpen = ref(false)
 const savingHome = ref(false)
 
-const mapRef = useTemplateRef<{ locate: () => void; flyTo: (lng: number, lat: number, zoom?: number) => void }>('mapRef')
+const mapRef = useTemplateRef<{ locate: () => void; flyTo: (lng: number, lat: number, zoom?: number) => void; flyToLondon: (zoom?: number) => void }>('mapRef')
 const desktopListRef = useTemplateRef<HTMLElement>('desktopListRef')
 const mobileListRef = useTemplateRef<HTMLElement>('mobileListRef')
 
@@ -107,7 +106,7 @@ const isSearching = computed(() => search.value.trim().length > 0)
 const isNearHomeActive = computed(() => auth.isAuthenticated && home.value !== null && viewMode.value === 'near-home')
 
 const homeMapLocation = computed<HomeMapLocation | null>(() => {
-  if (!auth.isAuthenticated || !home.value) return null
+  if (!isNearHomeActive.value || !home.value) return null
   return {
     lat: home.value.lat,
     lng: home.value.lng,
@@ -118,21 +117,6 @@ const homeMapLocation = computed<HomeMapLocation | null>(() => {
 // Backend already sorts stations by distanceMeters when home is set.
 const listStations = computed<Station[]>(() => {
   const query = search.value.trim().toLowerCase()
-
-  if (isNearHomeActive.value) {
-    const filtered = query
-      ? stations.value.filter(s => s.name.toLowerCase().includes(query))
-      : stations.value
-
-    if (query) return filtered
-    const top = filtered.slice(0, NEAR_HOME_LIMIT)
-    if (selectedId.value !== null && !top.some(s => s.id === selectedId.value)) {
-      const selected = filtered.find(s => s.id === selectedId.value)
-      if (selected) top.push(selected)
-    }
-    return top
-  }
-
   if (query) {
     return stations.value.filter(s => s.name.toLowerCase().includes(query))
   }
@@ -194,9 +178,13 @@ async function handleSaveHome(payload: PlaceFormPayload) {
 
 function setViewMode(mode: ViewMode) {
   if (mode === 'near-home' && (!auth.isAuthenticated || !home.value)) return
+  clearIgnoreBounds()
   viewMode.value = mode
   if (mode === 'near-home' && home.value) {
     mapRef.value?.flyTo(home.value.lng, home.value.lat, 15)
+  }
+  else if (mode === 'explore') {
+    mapRef.value?.flyToLondon(15)
   }
 }
 
@@ -256,7 +244,7 @@ function scrollStationToTop(stationId: number) {
 function onSelectFromList(station: Station) {
   clearPendingScroll()
   clearIgnoreBounds()
-  if (!isSearching.value && !isNearHomeActive.value) {
+  if (!isSearching.value) {
     ignoreNextBoundsChange = true
     ignoreBoundsTimer = setTimeout(() => {
       ignoreNextBoundsChange = false

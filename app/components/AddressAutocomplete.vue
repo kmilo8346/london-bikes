@@ -261,14 +261,15 @@ onBeforeUnmount(() => {
       v-if="showDropdown"
       :id="listboxId"
       role="listbox"
-      class="mt-1.5 max-h-56 w-full overflow-y-auto rounded-xl border border-default bg-default shadow-lg"
+      class="mt-1.5 flex max-h-56 w-full flex-col overflow-hidden rounded-xl border border-default bg-default shadow-lg"
     >
-      <div
-        v-if="isSearching && suggestions.length === 0"
-        class="px-3.5 py-3 text-sm text-muted"
-      >
-        {{ $t('places.form.addressSearching') }}
-      </div>
+      <div class="min-h-0 flex-1 overflow-y-auto">
+        <div
+          v-if="isSearching && suggestions.length === 0"
+          class="px-3.5 py-3 text-sm text-muted"
+        >
+          {{ $t('places.form.addressSearching') }}
+        </div>
 
       <div
         v-else-if="searchError"
@@ -309,12 +310,15 @@ onBeforeUnmount(() => {
         </li>
       </ul>
 
-      <div
-        v-else-if="hasSearched"
-        class="px-3.5 py-3 text-sm text-muted"
-      >
-        {{ $t('places.form.addressNoResults') }}
+        <div
+          v-else-if="hasSearched"
+          class="px-3.5 py-3 text-sm text-muted"
+        >
+          {{ $t('places.form.addressNoResults') }}
+        </div>
       </div>
+
+      <GoogleMapsAttribution v-if="suggestions.length > 0" />
     </div>
   </div>
 </template>

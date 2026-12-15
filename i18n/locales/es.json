@@ -55,6 +55,7 @@
     "emptyMessage": "Añade tus lugares frecuentes para planificar viajes más rápido.",
     "homeEmptyHint": "Configura tu dirección para ver las estaciones más cercanas.",
     "homeSetupAction": "Configurar",
+    "poweredByPrefix": "Con tecnología de",
     "loading": "Cargando lugares…",
     "loadingMore": "Cargando más lugares…",
     "loadErrorTitle": "No pudimos cargar tus lugares",
