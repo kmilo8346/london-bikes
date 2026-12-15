@@ -368,7 +368,7 @@ async function confirmDelete() {
         </article>
       </Transition>
 
-      <template v-if="places.length">
+      <div class="relative flex flex-1 flex-col">
         <TransitionGroup
           name="place-list"
           tag="div"
@@ -401,18 +401,20 @@ async function confirmDelete() {
           aria-hidden="true"
           class="h-1 w-full"
         />
-      </template>
 
-      <div v-else class="flex flex-1 items-center justify-center py-8">
-        <AppEmpty
-          icon="i-lucide-bookmark"
-          :title="$t('places.emptyTitle')"
-          :message="$t('places.emptyMessage')"
-        >
-          <UButton icon="i-lucide-plus" color="primary" @click="openAddModal">
-            {{ $t('places.add') }}
-          </UButton>
-        </AppEmpty>
+        <Transition name="home-slot">
+          <div v-if="!places.length" class="flex flex-1 items-center justify-center">
+            <AppEmpty
+              icon="i-lucide-bookmark"
+              :title="$t('places.emptyTitle')"
+              :message="$t('places.emptyMessage')"
+            >
+              <UButton icon="i-lucide-plus" color="primary" @click="openAddModal">
+                {{ $t('places.add') }}
+              </UButton>
+            </AppEmpty>
+          </div>
+        </Transition>
       </div>
     </div>
 

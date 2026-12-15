@@ -31,7 +31,7 @@ const navItems = computed(() => [
 </script>
 
 <template>
-  <div class="flex h-dvh flex-col bg-default">
+  <div class="flex h-dvh flex-col overflow-hidden bg-default">
     <AppHeader>
       <template #leading>
         <UButton
