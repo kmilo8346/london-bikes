@@ -9,7 +9,10 @@ export default defineNuxtConfig({
       { code: 'en', name: 'English', file: 'en.json' }
     ],
     detectBrowserLanguage: {
-      useCookie: true,
+      useCookie: false,
+      // @nuxtjs/i18n v10 still reads cookieKey when useCookie is false;
+      // use an unused key so stale i18n_redirected cookies don't override Accept-Language.
+      cookieKey: 'i18n_unused',
       fallbackLocale: 'es'
     }
   },

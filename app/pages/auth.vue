@@ -8,7 +8,7 @@ definePageMeta({
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
-const { t } = useI18n()
+const { locale, t } = useI18n()
 
 const tabItems = computed(() => [
   { label: t('auth.login.tab'), value: 'login', slot: 'login' as const },
@@ -44,8 +44,8 @@ function showErrorToast(title: string, description: string) {
 
 async function onSubmit(kind: 'login' | 'signup') {
   const body = kind === 'login'
-    ? { email: login.email, password: login.password }
-    : { email: signup.email, password: signup.password }
+    ? { email: login.email, password: login.password, locale: locale.value }
+    : { email: signup.email, password: signup.password, locale: locale.value }
   let verificationRequired = kind === 'signup'
   try {
     if (kind === 'login') {
@@ -72,6 +72,7 @@ async function onSubmit(kind: 'login' | 'signup') {
   }
   if (verificationRequired) {
     const query: Record<string, string> = { email: body.email }
+    if (kind === 'signup') query.mode = 'signup'
     if (typeof route.query.redirect === 'string' && route.query.redirect) {
       query.redirect = route.query.redirect
     }
@@ -150,6 +151,7 @@ function validateSignup(state: typeof signup): FormError[] {
                   v-model="login.password"
                   :type="showPassword.login ? 'text' : 'password'"
                   autocomplete="current-password"
+                  :placeholder="$t('auth.login.passwordPlaceholder')"
                   class="w-full"
                   @update:model-value="loginForm?.clear('password')"
                 >
@@ -195,6 +197,7 @@ function validateSignup(state: typeof signup): FormError[] {
                   v-model="signup.password"
                   :type="showPassword.signup ? 'text' : 'password'"
                   autocomplete="new-password"
+                  :placeholder="$t('auth.signup.passwordPlaceholder', { min: MIN_PASSWORD_LENGTH })"
                   class="w-full"
                   @update:model-value="clearSignupPasswordErrors"
                 >
@@ -216,6 +219,7 @@ function validateSignup(state: typeof signup): FormError[] {
                   v-model="signup.confirmPassword"
                   :type="showPassword.confirm ? 'text' : 'password'"
                   autocomplete="new-password"
+                  :placeholder="$t('auth.signup.confirmPasswordPlaceholder')"
                   class="w-full"
                   @update:model-value="signupForm?.clear('confirmPassword')"
                 >

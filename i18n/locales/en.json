@@ -13,7 +13,10 @@
     "openMenu": "Open menu",
     "stations": "Stations",
     "plan": "Plan trip",
-    "favorites": "My places"
+    "favorites": "My places",
+    "madeWith": "Made with",
+    "love": "love",
+    "madeBy": "by"
   },
   "nearHome": {
     "title": "Bikes near Home",
@@ -88,6 +91,7 @@
     }
   },
   "common": {
+    "back": "Back",
     "backToMap": "Back to the map"
   },
   "placeholder": {
@@ -105,12 +109,15 @@
     "login": {
       "tab": "Log in",
       "submit": "Log in",
-      "footer": "Don't have an account yet?"
+      "footer": "Don't have an account yet?",
+      "passwordPlaceholder": "Your password"
     },
     "signup": {
       "tab": "Sign up",
       "submit": "Create account",
-      "footer": "Already have an account?"
+      "footer": "Already have an account?",
+      "passwordPlaceholder": "At least {min} characters",
+      "confirmPasswordPlaceholder": "Repeat your password"
     },
     "errors": {
       "emailRequired": "Enter your email",

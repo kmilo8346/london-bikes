@@ -9,7 +9,7 @@ function isUniqueViolation(err: unknown): boolean {
 }
 
 export default defineEventHandler(async (event) => {
-  const { email, password } = (await readBody<{ email?: string; password?: string }>(event)) ?? {}
+  const { email, password, locale } = (await readBody<{ email?: string; password?: string; locale?: unknown }>(event)) ?? {}
   if (typeof email !== 'string' || typeof password !== 'string') {
     throw createError({ statusCode: 400, message: 'email and password are required' })
   }
@@ -46,7 +46,8 @@ export default defineEventHandler(async (event) => {
   }
 
   const code = await issueVerificationCode(user.id)
-  await sendVerificationEmail(user.email, code)
+  const emailLocale = resolveEmailLocale(locale, getRequestHeader(event, 'accept-language'))
+  await sendVerificationEmail(user.email, code, emailLocale)
 
   setResponseStatus(event, 201)
   return { email: user.email }

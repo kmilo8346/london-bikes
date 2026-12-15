@@ -49,10 +49,51 @@ async function sendViaSendGrid(from: string, to: string, subject: string, text: 
   }
 }
 
-export async function sendVerificationEmail(to: string, code: string) {
-  const subject = 'Tu código de verificación'
-  const text = `Tu código de verificación de London Bikes es: ${code}. Expira en 10 minutos.`
-  const html = `<p>Tu código de verificación de London Bikes es:</p><p style="font-size:24px;font-weight:bold;letter-spacing:4px">${code}</p><p>Expira en 10 minutos.</p>`
+export type EmailLocale = 'es' | 'en'
+
+export function resolveEmailLocale(locale?: unknown, acceptLanguage?: string | null): EmailLocale {
+  if (locale === 'en' || locale === 'es') return locale
+  if (!acceptLanguage) return 'es'
+
+  const candidates = acceptLanguage
+    .split(',')
+    .map((part) => {
+      const [rawTag, ...params] = part.trim().split(';')
+      const tag = (rawTag ?? '').trim().toLowerCase().split('-')[0]
+      const qParam = params.find(p => p.trim().startsWith('q='))
+      const q = qParam ? Number.parseFloat(qParam.trim().slice(2)) : 1
+      return { tag, q: Number.isFinite(q) ? q : 0 }
+    })
+    .sort((a, b) => b.q - a.q)
+
+  for (const { tag } of candidates) {
+    if (tag === 'en' || tag === 'es') return tag
+  }
+  return 'es'
+}
+
+const VERIFICATION_EMAIL_COPY: Record<EmailLocale, {
+  subject: string
+  text: (code: string) => string
+  html: (code: string) => string
+}> = {
+  es: {
+    subject: 'Tu código de verificación',
+    text: code => `Tu código de verificación de London Bikes es: ${code}. Expira en 10 minutos.`,
+    html: code => `<p>Tu código de verificación de London Bikes es:</p><p style="font-size:24px;font-weight:bold;letter-spacing:4px">${code}</p><p>Expira en 10 minutos.</p>`,
+  },
+  en: {
+    subject: 'Your verification code',
+    text: code => `Your London Bikes verification code is: ${code}. It expires in 10 minutes.`,
+    html: code => `<p>Your London Bikes verification code is:</p><p style="font-size:24px;font-weight:bold;letter-spacing:4px">${code}</p><p>It expires in 10 minutes.</p>`,
+  },
+}
+
+export async function sendVerificationEmail(to: string, code: string, locale: EmailLocale = 'es') {
+  const copy = VERIFICATION_EMAIL_COPY[locale]
+  const subject = copy.subject
+  const text = copy.text(code)
+  const html = copy.html(code)
 
   if (process.env.SENDGRID_API_KEY) {
     await sendViaSendGrid(FROM(), to, subject, text, html)
