@@ -175,6 +175,13 @@ async function selectSuggestion(suggestion: AddressSuggestion) {
   }
 }
 
+function scrollActiveOptionIntoView() {
+  if (highlightedIndex.value < 0) return
+  nextTick(() => {
+    document.getElementById(optionId(highlightedIndex.value))?.scrollIntoView({ block: 'nearest' })
+  })
+}
+
 function onKeydown(event: KeyboardEvent) {
   if (!isOpen.value) return
 
@@ -189,10 +196,12 @@ function onKeydown(event: KeyboardEvent) {
   if (event.key === 'ArrowDown') {
     event.preventDefault()
     highlightedIndex.value = (highlightedIndex.value + 1) % suggestions.value.length
+    scrollActiveOptionIntoView()
   } else if (event.key === 'ArrowUp') {
     event.preventDefault()
     highlightedIndex.value =
       highlightedIndex.value <= 0 ? suggestions.value.length - 1 : highlightedIndex.value - 1
+    scrollActiveOptionIntoView()
   } else if (event.key === 'Enter' && highlightedIndex.value >= 0) {
     const selected = suggestions.value[highlightedIndex.value]
     if (selected) {
