@@ -315,6 +315,8 @@ onBeforeUnmount(() => {
       >
         {{ $t('places.form.addressNoResults') }}
       </div>
+
+      <GoogleMapsAttribution v-if="suggestions.length > 0" />
     </div>
   </div>
 </template>

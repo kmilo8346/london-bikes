@@ -114,6 +114,10 @@ function flyTo(lng: number, lat: number, zoom = 15) {
   map?.flyTo({ center: [lng, lat], zoom, speed: 1.4 })
 }
 
+function flyToLondon(zoom = 15) {
+  map?.flyTo({ center: LONDON_CENTER, zoom, speed: 1.4 })
+}
+
 function locate() {
   if (!map || !navigator.geolocation) return
   navigator.geolocation.getCurrentPosition((position) => {
@@ -121,7 +125,7 @@ function locate() {
   })
 }
 
-defineExpose({ locate, flyTo })
+defineExpose({ locate, flyTo, flyToLondon })
 
 // Periodic availability reloads deliver the same ids, so pins are rebuilt
 // only when the station set actually changes.

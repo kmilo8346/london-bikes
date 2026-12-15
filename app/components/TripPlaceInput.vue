@@ -363,9 +363,7 @@ const leadingIcon = computed(() => {
         {{ $t('plan.pickOnMap') }}
       </button>
 
-      <p v-if="showGoogleSection" class="px-3.5 pb-1 pt-1 text-right text-[11px] text-dimmed">
-        {{ $t('plan.poweredByGoogle') }}
-      </p>
+      <GoogleMapsAttribution v-if="showGoogleSection" class="mt-1.5 -mb-1.5" />
     </div>
   </div>
 </template>

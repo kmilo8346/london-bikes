@@ -53,6 +53,7 @@
     "deleteAria": "Eliminar {name}",
     "emptyTitle": "Aún no tienes lugares guardados",
     "emptyMessage": "Añade tu casa o lugares frecuentes para planificar viajes más rápido.",
+    "poweredByPrefix": "Con tecnología de",
     "loading": "Cargando lugares…",
     "loadingMore": "Cargando más lugares…",
     "loadErrorTitle": "No pudimos cargar tus lugares",

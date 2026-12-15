@@ -57,7 +57,7 @@ const walkingMinutes = computed(() => {
         {{ $t('station.standard', station.nbStandardBikes) }} · {{ $t('station.electric', station.nbEBikes) }}
       </p>
       <p class="mt-0.5 flex items-center gap-1.5 whitespace-nowrap text-sm text-muted">
-        <UIcon name="i-lucide-anchor" class="size-4 shrink-0" />
+        <BikeDockIcon class="size-4 shrink-0" />
         {{ $t('station.docks', station.nbEmptyDocks) }}
       </p>
     </div>

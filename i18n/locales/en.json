@@ -53,6 +53,7 @@
     "deleteAria": "Delete {name}",
     "emptyTitle": "No saved places yet",
     "emptyMessage": "Add your home or favorite places to plan trips faster.",
+    "poweredByPrefix": "Powered by",
     "loading": "Loading places…",
     "loadingMore": "Loading more places…",
     "loadErrorTitle": "Couldn't load your places",
