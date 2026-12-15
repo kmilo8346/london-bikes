@@ -3,7 +3,7 @@ import * as maplibregl from 'maplibre-gl'
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { Station } from '#shared/types/station'
-import type { LngLat, TripOption, TripPoint } from '~/utils/trip-planner-mock'
+import type { LngLat, TripOption, TripPoint } from '#shared/types/trip'
 
 maplibregl.setWorkerUrl(maplibreWorkerUrl)
 

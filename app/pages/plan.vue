@@ -1,16 +1,15 @@
 <script setup lang="ts">
 import type { FavoritesEnvelope, Place } from '#shared/types/place'
 import type { Station, StationsEnvelope } from '#shared/types/station'
+import type { TripOption, TripPlanResponse, TripPoint } from '#shared/types/trip'
 import type { SheetSnap } from '~/components/BottomSheet.vue'
 import type { MapPadding, TripEnd } from '~/components/TripMap.client.vue'
-import { planTrips, type TripOption, type TripPoint } from '~/utils/trip-planner-mock'
 
 definePageMeta({
   layout: 'private',
   middleware: 'auth',
 })
 
-const SIMULATED_SEARCH_MS = 600
 const FAVORITES_LIMIT = 50
 const STATIONS_REFRESH_MS = 60_000
 const DESKTOP_QUERY = '(min-width: 768px)'
@@ -30,6 +29,7 @@ const trips = ref<TripOption[]>([])
 const selectedTripId = ref<string | null>(null)
 const hasSearched = ref(false)
 const searching = ref(false)
+const searchError = ref<'no_sync_data' | 'generic' | null>(null)
 const picking = ref<TripEnd | null>(null)
 const mobileEditing = ref(true)
 const sheetSnap = ref<SheetSnap>('half')
@@ -51,20 +51,49 @@ const mapPadding = computed<MapPadding>(() => {
   return { top: isMobileCompact.value ? 120 : 200, bottom: Math.min(sheet + 30, h - 260), left: 40, right: 70 }
 })
 
-let simulatedTimer: ReturnType<typeof setTimeout> | undefined
+let searchAbort: AbortController | null = null
 
-function runSearch() {
+async function runSearch() {
   if (!origin.value || !destination.value) return
-  clearTimeout(simulatedTimer)
+  searchAbort?.abort()
+  const controller = new AbortController()
+  searchAbort = controller
+
   searching.value = true
+  searchError.value = null
   hasSearched.value = true
+
   const from = origin.value
   const to = destination.value
-  simulatedTimer = setTimeout(() => {
-    trips.value = planTrips(stations.value, from, to)
-    selectedTripId.value = trips.value[0]?.id ?? null
-    searching.value = false
-  }, SIMULATED_SEARCH_MS)
+
+  try {
+    const res = await $fetch<TripPlanResponse>('/api/trips/plan', {
+      method: 'POST',
+      body: {
+        origin: { lat: from.lat, lng: from.lng },
+        destination: { lat: to.lat, lng: to.lng },
+      },
+      signal: controller.signal,
+    })
+    if (controller.signal.aborted) return
+    trips.value = res.data
+    selectedTripId.value = res.data[0]?.id ?? null
+  }
+  catch (err) {
+    if (controller.signal.aborted || (err as { name?: string })?.name === 'AbortError') return
+    trips.value = []
+    selectedTripId.value = null
+    const statusCode = (err as { statusCode?: number, response?: { status?: number } })?.statusCode
+      ?? (err as { response?: { status?: number } })?.response?.status
+    const message = (err as { data?: { message?: string }, statusMessage?: string })?.data?.message
+      ?? (err as { statusMessage?: string })?.statusMessage
+    searchError.value = statusCode === 503 || message === 'no_sync_data' ? 'no_sync_data' : 'generic'
+  }
+  finally {
+    if (searchAbort === controller) {
+      searching.value = false
+    }
+  }
 }
 
 function onSearch() {
@@ -75,8 +104,10 @@ function onSearch() {
 
 watch([origin, destination], ([from, to]) => {
   if (!from || !to) {
-    clearTimeout(simulatedTimer)
+    searchAbort?.abort()
+    searchAbort = null
     searching.value = false
+    searchError.value = null
     trips.value = []
     selectedTripId.value = null
     hasSearched.value = false
@@ -168,7 +199,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
-  clearTimeout(simulatedTimer)
+  searchAbort?.abort()
   clearInterval(refreshTimer)
   mediaQuery?.removeEventListener('change', onMediaChange)
   resizeObserver?.disconnect()
@@ -240,6 +271,18 @@ onBeforeUnmount(() => {
           <div v-if="searching" class="space-y-3">
             <USkeleton v-for="i in 3" :key="i" class="h-28 w-full rounded-xl" />
           </div>
+          <AppError
+            v-else-if="searchError === 'no_sync_data'"
+            :title="$t('plan.noSyncTitle')"
+            :message="$t('plan.noSyncHint')"
+            @retry="runSearch"
+          />
+          <AppError
+            v-else-if="searchError"
+            :title="$t('plan.searchErrorTitle')"
+            :message="$t('plan.searchErrorHint')"
+            @retry="runSearch"
+          />
           <AppEmpty
             v-else-if="trips.length === 0"
             icon="i-lucide-bike"
@@ -291,13 +334,13 @@ onBeforeUnmount(() => {
       <!-- Pick-on-map banner -->
       <div
         v-if="picking"
-        class="absolute inset-x-3 top-3 z-40 flex items-center gap-3 rounded-xl bg-highlighted px-4 py-3 text-inverted shadow-lg md:left-1/2 md:right-auto md:-translate-x-1/2"
+        class="absolute inset-x-3 top-3 z-40 flex items-center gap-3 rounded-xl bg-inverted px-4 py-3 text-inverted shadow-lg md:left-1/2 md:right-auto md:-translate-x-1/2"
       >
         <UIcon name="i-lucide-locate" class="size-5 shrink-0" />
         <p class="flex-1 text-sm font-bold">
           {{ picking === 'origin' ? $t('plan.pickingOrigin') : $t('plan.pickingDestination') }}
         </p>
-        <UButton size="sm" color="neutral" variant="solid" @click="picking = null">
+        <UButton size="sm" color="neutral" variant="outline" class="bg-default text-highlighted hover:bg-elevated" @click="picking = null">
           {{ $t('plan.cancel') }}
         </UButton>
       </div>
@@ -396,6 +439,18 @@ onBeforeUnmount(() => {
         <div v-if="searching" class="space-y-2.5">
           <USkeleton v-for="i in 3" :key="i" class="h-28 w-full rounded-xl" />
         </div>
+        <AppError
+          v-else-if="searchError === 'no_sync_data'"
+          :title="$t('plan.noSyncTitle')"
+          :message="$t('plan.noSyncHint')"
+          @retry="runSearch"
+        />
+        <AppError
+          v-else-if="searchError"
+          :title="$t('plan.searchErrorTitle')"
+          :message="$t('plan.searchErrorHint')"
+          @retry="runSearch"
+        />
         <AppEmpty
           v-else-if="trips.length === 0"
           icon="i-lucide-bike"

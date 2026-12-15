@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { TripOption, TripPoint } from '~/utils/trip-planner-mock'
+import type { TripOption, TripPoint } from '#shared/types/trip'
 
 const props = defineProps<{
   option: TripOption
@@ -66,7 +66,7 @@ const segments = computed(() => [
           {{ $t(`plan.risk.${option.risk}`) }}
         </span>
         <span v-if="best" class="rounded-full bg-primary/15 px-2.5 py-0.5 text-xs font-bold text-primary">
-          {{ $t('plan.fastest') }}
+          {{ $t('plan.recommended') }}
         </span>
       </div>
 
