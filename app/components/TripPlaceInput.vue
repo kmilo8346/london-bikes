@@ -245,7 +245,7 @@ const leadingIcon = computed(() => {
     <UInput
       :model-value="query"
       :placeholder="placeholder"
-      :icon="leadingIcon"
+      :leading-icon="leadingIcon"
       :variant="borderless ? 'none' : 'outline'"
       size="lg"
       autocomplete="off"
