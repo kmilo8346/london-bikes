@@ -233,6 +233,8 @@
     "emptyHint": "We'll show you the best stations to pick up and drop off a bike.",
     "noTripsTitle": "No trips found",
     "noTripsHint": "No stations with bikes or docks nearby. Try another point.",
+    "samePlaceTitle": "Origin and destination are the same place",
+    "samePlaceHint": "Choose a different destination to plan your trip.",
     "noSyncTitle": "Station data unavailable",
     "noSyncHint": "No successful sync yet. Please try again in a minute.",
     "searchErrorTitle": "Couldn't plan your trip",

@@ -233,6 +233,8 @@
     "emptyHint": "Te mostraremos las mejores estaciones para recoger y dejar la bici.",
     "noTripsTitle": "No encontramos viajes",
     "noTripsHint": "No hay estaciones con bicis o anclajes cerca. Prueba otro punto.",
+    "samePlaceTitle": "El origen y el destino son el mismo lugar",
+    "samePlaceHint": "Elige un destino distinto para planificar tu viaje.",
     "noSyncTitle": "Faltan datos de estaciones",
     "noSyncHint": "Todavía no hay una sincronización exitosa. Inténtalo de nuevo en un minuto.",
     "searchErrorTitle": "No pudimos planificar tu viaje",

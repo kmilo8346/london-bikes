@@ -29,7 +29,7 @@ const trips = ref<TripOption[]>([])
 const selectedTripId = ref<string | null>(null)
 const hasSearched = ref(false)
 const searching = ref(false)
-const searchError = ref<'no_sync_data' | 'generic' | null>(null)
+const searchError = ref<'no_sync_data' | 'same_origin_destination' | 'generic' | null>(null)
 const picking = ref<TripEnd | null>(null)
 const mobileEditing = ref(true)
 const sheetSnap = ref<SheetSnap>('half')
@@ -87,7 +87,11 @@ async function runSearch() {
       ?? (err as { response?: { status?: number } })?.response?.status
     const message = (err as { data?: { message?: string }, statusMessage?: string })?.data?.message
       ?? (err as { statusMessage?: string })?.statusMessage
-    searchError.value = statusCode === 503 || message === 'no_sync_data' ? 'no_sync_data' : 'generic'
+    searchError.value = statusCode === 503 || message === 'no_sync_data'
+      ? 'no_sync_data'
+      : message === 'same_origin_destination'
+        ? 'same_origin_destination'
+        : 'generic'
   }
   finally {
     if (searchAbort === controller) {
@@ -283,6 +287,12 @@ onBeforeUnmount(() => {
             :message="$t('plan.noSyncHint')"
             @retry="runSearch"
           />
+          <AppEmpty
+            v-else-if="searchError === 'same_origin_destination'"
+            icon="i-lucide-map-pin"
+            :title="$t('plan.samePlaceTitle')"
+            :message="$t('plan.samePlaceHint')"
+          />
           <AppError
             v-else-if="searchError"
             :title="$t('plan.searchErrorTitle')"
@@ -450,6 +460,12 @@ onBeforeUnmount(() => {
           :title="$t('plan.noSyncTitle')"
           :message="$t('plan.noSyncHint')"
           @retry="runSearch"
+        />
+        <AppEmpty
+          v-else-if="searchError === 'same_origin_destination'"
+          icon="i-lucide-map-pin"
+          :title="$t('plan.samePlaceTitle')"
+          :message="$t('plan.samePlaceHint')"
         />
         <AppError
           v-else-if="searchError"
