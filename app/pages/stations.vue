@@ -86,6 +86,10 @@ async function refreshStations() {
   try {
     const res = await $fetch<StationsEnvelope>('/api/stations')
     if (res.data.length > 0) {
+      if (usingMockStations.value) {
+        selectedId.value = null
+        clearPendingScroll()
+      }
       stations.value = res.data
       usingMockStations.value = false
     }
