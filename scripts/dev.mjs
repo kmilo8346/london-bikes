@@ -9,6 +9,9 @@ import { ensureDemoUser, isLocalDatabaseUrl } from './lib/seed-dev.mjs'
 ensurePostgres()
 ensureMailpit()
 process.env.DATABASE_URL ??= LOCAL_URL
+if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) {
+  process.env.SESSION_SECRET = 'dev-session-secret-minimum-32-characters-long'
+}
 
 if (isLocalDatabaseUrl(process.env.DATABASE_URL)) {
   const migrate = spawnSync('pnpm', ['migrate'], { stdio: 'inherit', env: process.env })
