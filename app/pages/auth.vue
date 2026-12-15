@@ -150,6 +150,7 @@ function validateSignup(state: typeof signup): FormError[] {
                   v-model="login.password"
                   :type="showPassword.login ? 'text' : 'password'"
                   autocomplete="current-password"
+                  :placeholder="$t('auth.login.passwordPlaceholder')"
                   class="w-full"
                   @update:model-value="loginForm?.clear('password')"
                 >
@@ -195,6 +196,7 @@ function validateSignup(state: typeof signup): FormError[] {
                   v-model="signup.password"
                   :type="showPassword.signup ? 'text' : 'password'"
                   autocomplete="new-password"
+                  :placeholder="$t('auth.signup.passwordPlaceholder', { min: MIN_PASSWORD_LENGTH })"
                   class="w-full"
                   @update:model-value="clearSignupPasswordErrors"
                 >
@@ -216,6 +218,7 @@ function validateSignup(state: typeof signup): FormError[] {
                   v-model="signup.confirmPassword"
                   :type="showPassword.confirm ? 'text' : 'password'"
                   autocomplete="new-password"
+                  :placeholder="$t('auth.signup.confirmPasswordPlaceholder')"
                   class="w-full"
                   @update:model-value="signupForm?.clear('confirmPassword')"
                 >

@@ -105,12 +105,15 @@
     "login": {
       "tab": "Iniciar sesión",
       "submit": "Iniciar sesión",
-      "footer": "¿Aún no tienes cuenta?"
+      "footer": "¿Aún no tienes cuenta?",
+      "passwordPlaceholder": "Tu contraseña"
     },
     "signup": {
       "tab": "Crear cuenta",
       "submit": "Crear cuenta",
-      "footer": "¿Ya tienes cuenta?"
+      "footer": "¿Ya tienes cuenta?",
+      "passwordPlaceholder": "Mínimo {min} caracteres",
+      "confirmPasswordPlaceholder": "Repite tu contraseña"
     },
     "errors": {
       "emailRequired": "Ingresa tu correo electrónico",
