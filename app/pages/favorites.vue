@@ -9,6 +9,7 @@ definePageMeta({
 
 const PAGE_LIMIT = 10
 const ERROR_TOAST_DURATION_MS = 5000
+const HIGHLIGHT_DURATION_MS = 1600
 
 const { t } = useI18n()
 const toast = useToast()
@@ -26,6 +27,8 @@ const editingPlace = ref<Place | null>(null)
 
 const pendingDelete = ref<Place | null>(null)
 const isDeleting = ref(false)
+const highlightedId = ref<string | null>(null)
+let highlightTimer: ReturnType<typeof setTimeout> | null = null
 
 const sentinelRef = useTemplateRef<HTMLElement>('sentinelRef')
 let observer: IntersectionObserver | null = null
@@ -38,6 +41,17 @@ const deleteOpen = computed({
     }
   },
 })
+
+function flashHighlight(id: string) {
+  if (highlightTimer) {
+    clearTimeout(highlightTimer)
+  }
+  highlightedId.value = id
+  highlightTimer = setTimeout(() => {
+    highlightedId.value = null
+    highlightTimer = null
+  }, HIGHLIGHT_DURATION_MS)
+}
 
 function showErrorToast(title: string) {
   toast.add({
@@ -149,6 +163,10 @@ onMounted(() => {
 onBeforeUnmount(() => {
   observer?.disconnect()
   observer = null
+  if (highlightTimer) {
+    clearTimeout(highlightTimer)
+    highlightTimer = null
+  }
 })
 
 function openAddModal() {
@@ -178,6 +196,7 @@ async function handleSave(payload: PlaceFormPayload) {
         if (updated.isHome && item.isHome) return { ...item, isHome: false }
         return item
       })
+      flashHighlight(updated.id)
     }
     else {
       const created = await $fetch<Place>('/api/favorites', {
@@ -188,6 +207,7 @@ async function handleSave(payload: PlaceFormPayload) {
         ? places.value.map(item => (item.isHome ? { ...item, isHome: false } : item))
         : places.value
       places.value = [created, ...base]
+      flashHighlight(created.id)
     }
     formOpen.value = false
   }
@@ -265,13 +285,20 @@ async function confirmDelete() {
     </div>
 
     <div v-else-if="places.length" class="mt-5 flex flex-col gap-3.5 md:mt-6 md:gap-4">
-      <PlaceCard
-        v-for="place in places"
-        :key="place.id"
-        :place="place"
-        @edit="openEditModal"
-        @delete="requestDelete"
-      />
+      <TransitionGroup
+        name="place-list"
+        tag="div"
+        class="relative flex flex-col gap-3.5 md:gap-4"
+      >
+        <PlaceCard
+          v-for="place in places"
+          :key="place.id"
+          :place="place"
+          :highlighted="highlightedId === place.id"
+          @edit="openEditModal"
+          @delete="requestDelete"
+        />
+      </TransitionGroup>
 
       <div
         v-if="isLoadingMore"
@@ -343,3 +370,40 @@ async function confirmDelete() {
     </UModal>
   </div>
 </template>
+
+<style scoped>
+.place-list-move {
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.place-list-enter-active {
+  transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.place-list-enter-from {
+  opacity: 0;
+  transform: translateY(-10px) scale(0.985);
+}
+
+.place-list-leave-active {
+  position: absolute;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  transition: opacity 240ms ease-in, transform 240ms ease-in;
+}
+
+.place-list-leave-to {
+  opacity: 0;
+  transform: translateX(12px) scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .place-list-move,
+  .place-list-enter-active,
+  .place-list-leave-active {
+    transition: none;
+  }
+}
+</style>
