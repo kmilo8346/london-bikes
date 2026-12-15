@@ -290,7 +290,7 @@ onBeforeUnmount(() => {
             class="flex w-full items-start gap-2.5 px-3.5 py-2.5 text-left transition-colors hover:bg-elevated"
             :class="index === highlightedIndex ? 'bg-elevated' : ''"
             @mousedown.prevent
-            @mouseenter="highlightedIndex = index"
+            @pointermove="highlightedIndex = index"
             @click="selectSuggestion(suggestion)"
           >
             <UIcon name="i-lucide-map-pin" class="mt-0.5 size-4 shrink-0 text-primary" />
