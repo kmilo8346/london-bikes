@@ -140,6 +140,7 @@ export function assessDropoffRisk(
   dropoff: Pick<Station, 'nbDocks' | 'nbEmptyDocks'>,
   snapshots: SnapshotPoint[],
   etaMinutes: number,
+  now: Date = new Date(),
 ): RiskAssessment {
   const occupancyRatio = dropoff.nbDocks > 0
     ? Math.max(0, Math.min(1, (dropoff.nbDocks - dropoff.nbEmptyDocks) / dropoff.nbDocks))
@@ -152,7 +153,13 @@ export function assessDropoffRisk(
     const spanMinutes = (last.capturedAt.getTime() - first.capturedAt.getTime()) / 60_000
 
     if (spanMinutes >= MIN_SNAPSHOT_SPAN_MINUTES) {
-      const ratePerMin = (last.nbEmptyDocks - first.nbEmptyDocks) / spanMinutes
+      // Snapshots are deduplicated when a station doesn't change, so include
+      // any quiet period between the last snapshot and `now` in the rate denominator.
+      const elapsedMinutes = Math.max(
+        spanMinutes,
+        (now.getTime() - first.capturedAt.getTime()) / 60_000,
+      )
+      const ratePerMin = (dropoff.nbEmptyDocks - first.nbEmptyDocks) / elapsedMinutes
       const projected = Math.round(dropoff.nbEmptyDocks + ratePerMin * etaMinutes)
       const estimatedFreeDocks = Math.max(0, Math.min(dropoff.nbDocks, projected))
 
@@ -214,6 +221,7 @@ export function computeTrips(
   origin: Coordinates,
   destination: Coordinates,
   maxTrips: number = DEFAULT_MAX_TRIPS,
+  now: Date = new Date(),
 ): TripOption[] {
   const pickups = selectNearestStations(stations, origin, s => s.nbBikes > 0, maxTrips)
   const dropoffs = selectNearestStations(stations, destination, s => s.nbEmptyDocks > 0, DROPOFF_CANDIDATES)
@@ -248,6 +256,7 @@ export function computeTrips(
         dropoff,
         snapshotsByStationId.get(dropoff.id) ?? [],
         etaMinutes,
+        now,
       )
 
       const dropoffLngLat: LngLat = [dropoff.long, dropoff.lat]
@@ -351,6 +360,7 @@ export async function planTripsFromDatabase(
     request.origin,
     request.destination,
     request.maxTrips,
+    now,
   )
 
   return {

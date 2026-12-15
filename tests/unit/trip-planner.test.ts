@@ -87,7 +87,7 @@ describe('assessDropoffRisk', () => {
       { minutesAgo: 0, nbEmptyDocks: 5 },
     ])
 
-    const result = assessDropoffRisk({ nbDocks: 20, nbEmptyDocks: 5 }, snapshots, 16)
+    const result = assessDropoffRisk({ nbDocks: 20, nbEmptyDocks: 5 }, snapshots, 16, now)
 
     expect(result).toEqual({
       risk: 'high',
@@ -95,6 +95,24 @@ describe('assessDropoffRisk', () => {
       riskSource: 'snapshot_projection',
       estimatedFreeDocks: 1,
       occupancyPercent: 75,
+    })
+  })
+
+  it('accounts for quiet periods since the last snapshot when projecting', () => {
+    // Changed 0 -> 2 between -28m and -18m, then flat at 2 for 18 minutes.
+    // Over 28m the rate is +0.071/min => +1 dock in 15m => 3 free docks (medium),
+    // NOT +0.20/min => +3 docks => 5 free docks (low).
+    const snapshots = makeSnapshots(now, [
+      { minutesAgo: 28, nbEmptyDocks: 0 },
+      { minutesAgo: 18, nbEmptyDocks: 2 },
+    ])
+
+    const result = assessDropoffRisk({ nbDocks: 20, nbEmptyDocks: 2 }, snapshots, 15, now)
+    expect(result).toMatchObject({
+      risk: 'medium',
+      riskCertainty: 'high',
+      riskSource: 'snapshot_projection',
+      estimatedFreeDocks: 3,
     })
   })
 
@@ -108,8 +126,8 @@ describe('assessDropoffRisk', () => {
       { minutesAgo: 0, nbEmptyDocks: 18 },
     ])
 
-    expect(assessDropoffRisk({ nbDocks: 20, nbEmptyDocks: 2 }, filling, 20).estimatedFreeDocks).toBe(0)
-    expect(assessDropoffRisk({ nbDocks: 20, nbEmptyDocks: 18 }, emptying, 20).estimatedFreeDocks).toBe(20)
+    expect(assessDropoffRisk({ nbDocks: 20, nbEmptyDocks: 2 }, filling, 20, now).estimatedFreeDocks).toBe(0)
+    expect(assessDropoffRisk({ nbDocks: 20, nbEmptyDocks: 18 }, emptying, 20, now).estimatedFreeDocks).toBe(20)
   })
 
   it('falls back to current occupancy with low certainty when snapshot span < 10 minutes', () => {
@@ -193,7 +211,7 @@ describe('computeTrips', () => {
       [21, makeSnapshots(now, [{ minutesAgo: 15, nbEmptyDocks: 12 }, { minutesAgo: 0, nbEmptyDocks: 12 }])],
     ])
 
-    const trips = computeTrips(stations, snapshots, origin, destination, 3)
+    const trips = computeTrips(stations, snapshots, origin, destination, 3, now)
 
     expect(trips).toHaveLength(2)
     // Both pickups choose low-risk #21 over closer high-risk #20
