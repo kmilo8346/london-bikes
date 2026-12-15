@@ -1,13 +1,18 @@
 <script setup lang="ts">
 import type { FormError } from '@nuxt/ui'
-import { FAVORITE_MAX_NAME_LENGTH, type FavoriteInput, type Place, type ResolvedAddress } from '#shared/types/place'
+import {
+  FAVORITE_MAX_NAME_LENGTH,
+  HOME_DEFAULT_NAME,
+  type FavoriteInput,
+  type Place,
+  type ResolvedAddress,
+} from '#shared/types/place'
 
 export type PlaceFormPayload = FavoriteInput
 
 interface PlaceFormState {
   name: string
   address: string
-  isHome: boolean
   lat: number | null
   lng: number | null
 }
@@ -34,7 +39,6 @@ const addressInputRef = useTemplateRef('addressInputRef')
 const state = reactive<PlaceFormState>({
   name: '',
   address: '',
-  isHome: false,
   lat: null,
   lng: null,
 })
@@ -62,16 +66,14 @@ watch(open, (isOpen) => {
   addressInputRef.value?.reset()
   if (!isOpen) return
   if (props.place) {
-    state.name = props.place.name
+    state.name = props.homeOnly ? HOME_DEFAULT_NAME : props.place.name
     state.address = props.place.address
-    state.isHome = props.homeOnly ? true : props.place.isHome
     state.lat = props.place.lat
     state.lng = props.place.lng
   }
   else {
-    state.name = props.homeOnly ? t('nearHome.form.defaultName') : ''
+    state.name = props.homeOnly ? HOME_DEFAULT_NAME : ''
     state.address = ''
-    state.isHome = props.homeOnly
     state.lat = null
     state.lng = null
   }
@@ -93,15 +95,17 @@ function onAddressClearSelection() {
 
 function validate(formState: PlaceFormState): FormError[] {
   const errors: FormError[] = []
-  const trimmedName = formState.name.trim()
-  if (!trimmedName) {
-    errors.push({ name: 'name', message: t('places.form.errors.nameRequired') })
-  }
-  else if (trimmedName.length > FAVORITE_MAX_NAME_LENGTH) {
-    errors.push({
-      name: 'name',
-      message: t('places.form.errors.nameTooLong', { max: FAVORITE_MAX_NAME_LENGTH }),
-    })
+  if (!props.homeOnly) {
+    const trimmedName = formState.name.trim()
+    if (!trimmedName) {
+      errors.push({ name: 'name', message: t('places.form.errors.nameRequired') })
+    }
+    else if (trimmedName.length > FAVORITE_MAX_NAME_LENGTH) {
+      errors.push({
+        name: 'name',
+        message: t('places.form.errors.nameTooLong', { max: FAVORITE_MAX_NAME_LENGTH }),
+      })
+    }
   }
   if (!formState.address.trim()) {
     errors.push({ name: 'address', message: t('places.form.errors.addressRequired') })
@@ -115,9 +119,9 @@ function validate(formState: PlaceFormState): FormError[] {
 function onSubmit() {
   if (props.saving || state.lat === null || state.lng === null) return
   emit('save', {
-    name: state.name.trim(),
+    name: props.homeOnly ? HOME_DEFAULT_NAME : state.name.trim(),
     address: state.address.trim(),
-    isHome: props.homeOnly ? true : state.isHome,
+    isHome: props.homeOnly,
     lat: state.lat,
     lng: state.lng,
   })
@@ -142,7 +146,7 @@ function onSubmit() {
         class="flex flex-col gap-4"
         @submit="onSubmit"
       >
-        <UFormField :label="$t('places.form.nameLabel')" name="name">
+        <UFormField v-if="!homeOnly" :label="$t('places.form.nameLabel')" name="name">
           <UInput
             v-model="state.name"
             :placeholder="$t('places.form.namePlaceholder')"
@@ -163,14 +167,6 @@ function onSubmit() {
             @clear-selection="onAddressClearSelection"
           />
         </UFormField>
-
-        <UCheckbox
-          v-if="!homeOnly"
-          v-model="state.isHome"
-          :label="$t('places.form.useAsHome')"
-          :disabled="saving"
-          size="sm"
-        />
 
         <div class="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <UButton

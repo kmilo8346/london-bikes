@@ -165,7 +165,10 @@ async function loadData() {
     $fetch<FavoritesEnvelope>('/api/favorites', { query: { limit: FAVORITES_LIMIT } }),
   ])
   if (stationsRes.status === 'fulfilled') stations.value = stationsRes.value.data
-  if (favoritesRes.status === 'fulfilled') favorites.value = favoritesRes.value.data
+  if (favoritesRes.status === 'fulfilled') {
+    const { home, data } = favoritesRes.value
+    favorites.value = home ? [home, ...data] : data
+  }
 }
 
 // Same background refresh as Estaciones; a failed poll keeps the last data.
