@@ -183,5 +183,46 @@
   "error": {
     "title": "Data could not be loaded",
     "retry": "Retry"
+  },
+  "plan": {
+    "title": "Plan a trip",
+    "origin": "From",
+    "destination": "To",
+    "originPlaceholder": "Where are you leaving from?",
+    "destinationPlaceholder": "Where to?",
+    "swap": "Swap origin and destination",
+    "search": "Find trips",
+    "clear": "Clear",
+    "myPlaces": "My places",
+    "addresses": "Addresses",
+    "pickOnMap": "Pick a point on the map",
+    "poweredByGoogle": "powered by Google",
+    "noFavoriteMatches": "No saved place matches",
+    "pickingOrigin": "Tap the map to choose the origin",
+    "pickingDestination": "Tap the map to choose the destination",
+    "cancel": "Cancel",
+    "mapPoint": "Point on the map",
+    "optionsCount": "No trip options | {n} trip option | {n} trip options",
+    "searching": "Finding trips…",
+    "minutes": "{n} min",
+    "arriveAt": "Arrive {time}",
+    "fastest": "Fastest",
+    "risk": {
+      "low": "Low risk",
+      "medium": "Medium risk",
+      "high": "High risk"
+    },
+    "walkMinutes": "Walk {n} min",
+    "rideMinutes": "Ride {n} min",
+    "toPlace": "to {place}",
+    "freeDocksOnArrival": "No free docks expected on arrival | {n} free dock expected on arrival | {n} free docks expected on arrival",
+    "legendWalk": "Walking",
+    "legendBike": "Cycling",
+    "emptyTitle": "Choose origin and destination",
+    "emptyHint": "We'll show you the best stations to pick up and drop off a bike.",
+    "noTripsTitle": "No trips found",
+    "noTripsHint": "No stations with bikes or docks nearby. Try another point.",
+    "expandList": "Expand trip options",
+    "collapseList": "Collapse trip options"
   }
 }
