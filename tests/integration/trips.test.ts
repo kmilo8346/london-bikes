@@ -269,6 +269,13 @@ describe('POST /api/trips/plan integration', () => {
       maxTrips: 10,
     })
     expect(badMax.status).toBe(400)
+
+    const samePlace = await user.client.post<{ message?: string }>('/api/trips/plan', {
+      origin: ORIGIN,
+      destination: ORIGIN,
+    })
+    expect(samePlace.status).toBe(400)
+    expect(samePlace.body.message).toBe('same_origin_destination')
   })
 
   it('returns 503 no_sync_data when no stations have been synced yet', async () => {

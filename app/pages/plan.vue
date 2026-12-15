@@ -29,7 +29,7 @@ const trips = ref<TripOption[]>([])
 const selectedTripId = ref<string | null>(null)
 const hasSearched = ref(false)
 const searching = ref(false)
-const searchError = ref<'no_sync_data' | 'generic' | null>(null)
+const searchError = ref<'no_sync_data' | 'same_origin_destination' | 'generic' | null>(null)
 const picking = ref<TripEnd | null>(null)
 const mobileEditing = ref(true)
 const sheetSnap = ref<SheetSnap>('half')
@@ -87,7 +87,11 @@ async function runSearch() {
       ?? (err as { response?: { status?: number } })?.response?.status
     const message = (err as { data?: { message?: string }, statusMessage?: string })?.data?.message
       ?? (err as { statusMessage?: string })?.statusMessage
-    searchError.value = statusCode === 503 || message === 'no_sync_data' ? 'no_sync_data' : 'generic'
+    searchError.value = statusCode === 503 || message === 'no_sync_data'
+      ? 'no_sync_data'
+      : message === 'same_origin_destination'
+        ? 'same_origin_destination'
+        : 'generic'
   }
   finally {
     if (searchAbort === controller) {
@@ -102,18 +106,21 @@ function onSearch() {
   runSearch()
 }
 
-watch([origin, destination], ([from, to]) => {
-  if (!from || !to) {
-    searchAbort?.abort()
-    searchAbort = null
-    searching.value = false
-    searchError.value = null
-    trips.value = []
-    selectedTripId.value = null
-    hasSearched.value = false
-    return
-  }
-  if (hasSearched.value) runSearch()
+function samePoint(a: TripPoint | null, b: TripPoint | null): boolean {
+  if (a === b) return true
+  if (!a || !b) return false
+  return a.lat === b.lat && a.lng === b.lng && a.label === b.label
+}
+
+watch([origin, destination], ([from, to], [prevFrom, prevTo]) => {
+  if (samePoint(from, prevFrom) && samePoint(to, prevTo)) return
+  searchAbort?.abort()
+  searchAbort = null
+  searching.value = false
+  searchError.value = null
+  trips.value = []
+  selectedTripId.value = null
+  hasSearched.value = false
 })
 
 function swap() {
@@ -279,6 +286,12 @@ onBeforeUnmount(() => {
             :title="$t('plan.noSyncTitle')"
             :message="$t('plan.noSyncHint')"
             @retry="runSearch"
+          />
+          <AppEmpty
+            v-else-if="searchError === 'same_origin_destination'"
+            icon="i-lucide-map-pin"
+            :title="$t('plan.samePlaceTitle')"
+            :message="$t('plan.samePlaceHint')"
           />
           <AppError
             v-else-if="searchError"
@@ -447,6 +460,12 @@ onBeforeUnmount(() => {
           :title="$t('plan.noSyncTitle')"
           :message="$t('plan.noSyncHint')"
           @retry="runSearch"
+        />
+        <AppEmpty
+          v-else-if="searchError === 'same_origin_destination'"
+          icon="i-lucide-map-pin"
+          :title="$t('plan.samePlaceTitle')"
+          :message="$t('plan.samePlaceHint')"
         />
         <AppError
           v-else-if="searchError"

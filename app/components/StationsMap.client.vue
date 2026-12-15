@@ -69,6 +69,16 @@ function applySelection(id: number | null, fly = true) {
   popup.setLngLat([station.long, station.lat]).setHTML(popupHtml(station)).addTo(map)
 }
 
+function isStationUnavailable(station: Station): boolean {
+  return station.locked || !station.installed || station.nbBikes === 0
+}
+
+function syncMarkerStates(stations: Station[]) {
+  for (const station of stations) {
+    markers.get(station.id)?.getElement().classList.toggle('is-unavailable', isStationUnavailable(station))
+  }
+}
+
 function rebuildMarkers() {
   if (!map) return
   for (const marker of markers.values()) marker.remove()
@@ -76,10 +86,13 @@ function rebuildMarkers() {
   for (const station of props.stations) {
     const el = document.createElement('button')
     el.type = 'button'
-    el.className = 'station-pin'
+    el.className = isStationUnavailable(station) ? 'station-pin is-unavailable' : 'station-pin'
     el.setAttribute('aria-label', station.name)
     el.innerHTML = `<span class="station-pin-shape">${BIKE_SVG}</span>`
-    el.addEventListener('click', () => emit('select', station))
+    el.addEventListener('click', (event) => {
+      event.stopPropagation()
+      emit('select', station)
+    })
     markers.set(station.id, new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([station.long, station.lat]).addTo(map))
   }
 }
@@ -125,13 +138,20 @@ function locate() {
   })
 }
 
-defineExpose({ locate, flyTo, flyToLondon })
+function focusStation(id: number) {
+  applySelection(id)
+}
+
+defineExpose({ locate, flyTo, flyToLondon, focusStation })
 
 // Periodic availability reloads deliver the same ids, so pins are rebuilt
 // only when the station set actually changes.
 watch(() => props.stations, (stations) => {
   if (stations.length !== markers.size || stations.some(s => !markers.has(s.id))) {
     rebuildMarkers()
+  }
+  else {
+    syncMarkerStates(stations)
   }
   applySelection(props.selectedId, false)
 })
@@ -229,6 +249,14 @@ onBeforeUnmount(() => {
 
 .station-pin:hover .station-pin-shape {
   background: #0f766e;
+}
+
+.station-pin.is-unavailable .station-pin-shape {
+  background: #64748b;
+}
+
+.station-pin.is-unavailable:hover .station-pin-shape {
+  background: #475569;
 }
 
 .station-pin.is-selected .station-pin-shape {

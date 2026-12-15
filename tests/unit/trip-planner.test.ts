@@ -73,6 +73,18 @@ describe('parseTripPlanRequest', () => {
       maxTrips: 6,
     })).toThrow('invalid_max_trips')
   })
+
+  it('rejects when origin and destination are the same place', () => {
+    expect(() => parseTripPlanRequest({
+      origin: { lat: 51.535, lng: -0.139 },
+      destination: { lat: 51.535, lng: -0.139 },
+    })).toThrow('same_origin_destination')
+
+    expect(() => parseTripPlanRequest({
+      origin: { lat: 51.535, lng: -0.139 },
+      destination: { lat: 51.5352, lng: -0.139 },
+    })).toThrow('same_origin_destination')
+  })
 })
 
 describe('assessDropoffRisk', () => {

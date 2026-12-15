@@ -16,6 +16,7 @@ export const DEFAULT_MAX_TRIPS = 3
 export const MAX_ALLOWED_TRIPS = 5
 export const DROPOFF_CANDIDATES = 5
 export const MAX_WALK_METERS = 1500
+export const SAME_PLACE_METERS = 50
 export const SNAPSHOT_WINDOW_MINUTES = 30
 export const MIN_SNAPSHOT_SPAN_MINUTES = 10
 
@@ -80,6 +81,9 @@ export function parseTripPlanRequest(body: unknown): Required<TripPlanRequest> {
   const record = body as Record<string, unknown>
   const origin = parseCoordinates(record.origin, 'origin')
   const destination = parseCoordinates(record.destination, 'destination')
+  if (haversineMeters(origin.lat, origin.lng, destination.lat, destination.lng) < SAME_PLACE_METERS) {
+    throw new TripPlannerError(400, 'same_origin_destination')
+  }
 
   let maxTrips = DEFAULT_MAX_TRIPS
   if (record.maxTrips !== undefined) {
