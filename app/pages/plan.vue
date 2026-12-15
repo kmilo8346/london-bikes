@@ -47,7 +47,7 @@ const mapPadding = computed<MapPadding>(() => {
   if (isDesktop.value) return { top: 80, bottom: 80, left: 80, right: 80 }
   const h = containerHeight.value || 700
   const sheet = !showResults.value ? 0 : sheetSnap.value === 'peek' ? 118 : sheetSnap.value === 'full' ? h * 0.82 : h * 0.46
-  return { top: isMobileCompact.value ? 90 : 200, bottom: Math.min(sheet + 30, h - 260), left: 40, right: 70 }
+  return { top: isMobileCompact.value ? 120 : 200, bottom: Math.min(sheet + 30, h - 260), left: 40, right: 70 }
 })
 
 let simulatedTimer: ReturnType<typeof setTimeout> | undefined
@@ -288,10 +288,10 @@ onBeforeUnmount(() => {
         </UButton>
       </div>
 
-      <!-- Desktop legend -->
       <div
-        v-if="selectedTrip && showResults && !searching"
-        class="absolute bottom-6 left-6 z-10 hidden items-center gap-4 rounded-full bg-default/95 px-4 py-2 text-xs font-bold text-highlighted shadow-md ring-1 ring-default md:flex"
+        v-if="selectedTrip && showResults && !searching && !picking"
+        class="absolute left-3 top-[4.25rem] z-20 items-center gap-4 rounded-full bg-default/95 px-3.5 py-1.5 text-xs font-bold text-highlighted shadow-md ring-1 ring-default md:bottom-6 md:left-6 md:top-auto md:z-10 md:flex md:px-4 md:py-2"
+        :class="isMobileCompact ? 'flex' : 'hidden'"
       >
         <span class="flex items-center gap-2">
           <span class="legend-walk" />{{ $t('plan.legendWalk') }}
@@ -377,10 +377,6 @@ onBeforeUnmount(() => {
           <h2 class="truncate text-base font-extrabold text-highlighted">
             {{ searching ? $t('plan.searching') : $t('plan.optionsCount', trips.length) }}
           </h2>
-          <div class="mt-1 flex items-center gap-3 text-xs font-semibold text-muted">
-            <span class="flex items-center gap-1.5"><span class="legend-walk" />{{ $t('plan.legendWalk') }}</span>
-            <span class="flex items-center gap-1.5"><span class="h-1 w-5 rounded-full bg-primary" />{{ $t('plan.legendBike') }}</span>
-          </div>
         </template>
 
         <div v-if="searching" class="space-y-2.5">
