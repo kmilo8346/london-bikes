@@ -11,7 +11,7 @@ const auth = useAuthStore()
 const { t } = useI18n()
 
 const userInitial = computed(() => auth.user?.email.charAt(0).toUpperCase() ?? '?')
-const logoTarget = computed(() => (auth.isAuthenticated ? '/near-home' : '/'))
+const logoTarget = computed(() => (auth.isAuthenticated ? '/stations' : '/'))
 
 const menuItems = computed<DropdownMenuItem[][]>(() => [[
   ...(auth.user?.email

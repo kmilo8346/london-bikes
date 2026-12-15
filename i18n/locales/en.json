@@ -11,14 +11,34 @@
   "nav": {
     "label": "Private navigation",
     "openMenu": "Open menu",
-    "nearHome": "Near Home",
+    "stations": "Stations",
     "plan": "Plan trip",
     "favorites": "My places"
   },
   "nearHome": {
+    "title": "Bikes near Home",
+    "subtitle": "From your saved location",
     "setup": "Set up Home",
     "setupTitle": "Set up Home",
-    "back": "Back to Near Home"
+    "setupBannerTitle": "Set up your home",
+    "setupBannerHint": "Sort stations by distance and walking time from your address.",
+    "changeHome": "Change Home",
+    "centerHome": "Center on home",
+    "back": "Back to Near Home",
+    "modeNearHome": "Near home",
+    "modeExplore": "Explore",
+    "nearest": "Nearest",
+    "illustrativeData": "Illustrative data",
+    "expandList": "Expand station list",
+    "collapseList": "Collapse station list",
+    "clearSearch": "Clear search",
+    "walkDistance": "{distance} · {minutes} min walk",
+    "form": {
+      "addTitle": "Set up Home",
+      "editTitle": "Change Home",
+      "description": "Save your home address to see the nearest bike stations.",
+      "defaultName": "Home"
+    }
   },
   "places": {
     "title": "My places",

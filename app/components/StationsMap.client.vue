@@ -6,10 +6,24 @@ import type { MapBounds, Station } from '#shared/types/station'
 
 maplibregl.setWorkerUrl(maplibreWorkerUrl)
 
-const props = defineProps<{
-  stations: Station[]
-  selectedId: number | null
-}>()
+export interface HomeMapLocation {
+  lat: number
+  lng: number
+  label?: string
+}
+
+const props = withDefaults(
+  defineProps<{
+    stations: Station[]
+    selectedId: number | null
+    homeLocation?: HomeMapLocation | null
+    hideLocateButton?: boolean
+  }>(),
+  {
+    homeLocation: null,
+    hideLocateButton: false,
+  },
+)
 
 const emit = defineEmits<{
   select: [station: Station]
@@ -26,9 +40,11 @@ const colorMode = useColorMode()
 const { t } = useI18n()
 const styleUrl = computed(() => MAP_STYLES[colorMode.value === 'dark' ? 'dark' : 'light'])
 const BIKE_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="15" cy="5" r="1"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/></svg>'
+const HOME_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>'
 
 let map: maplibregl.Map | null = null
 let popup: maplibregl.Popup | null = null
+let homeMarker: maplibregl.Marker | null = null
 const markers = new Map<number, maplibregl.Marker>()
 
 function popupHtml(station: Station): string {
@@ -68,12 +84,44 @@ function rebuildMarkers() {
   }
 }
 
+function syncHomeMarker(fly = false) {
+  if (!map) return
+  if (homeMarker) {
+    homeMarker.remove()
+    homeMarker = null
+  }
+  const loc = props.homeLocation
+  if (!loc) return
+
+  const el = document.createElement('button')
+  el.type = 'button'
+  el.className = 'home-pin'
+  el.setAttribute('aria-label', loc.label ?? t('nearHome.centerHome'))
+  el.innerHTML = `<span class="home-pin-shape">${HOME_SVG}</span>`
+  el.addEventListener('click', () => {
+    map?.flyTo({ center: [loc.lng, loc.lat], zoom: Math.max(map.getZoom(), 15), speed: 1.4 })
+  })
+  homeMarker = new maplibregl.Marker({ element: el, anchor: 'bottom' })
+    .setLngLat([loc.lng, loc.lat])
+    .addTo(map)
+
+  if (fly) {
+    map.flyTo({ center: [loc.lng, loc.lat], zoom: 15, speed: 1.4 })
+  }
+}
+
+function flyTo(lng: number, lat: number, zoom = 15) {
+  map?.flyTo({ center: [lng, lat], zoom, speed: 1.4 })
+}
+
 function locate() {
   if (!map || !navigator.geolocation) return
   navigator.geolocation.getCurrentPosition((position) => {
     map?.flyTo({ center: [position.coords.longitude, position.coords.latitude], zoom: 15 })
   })
 }
+
+defineExpose({ locate, flyTo })
 
 // Periodic availability reloads deliver the same ids, so pins are rebuilt
 // only when the station set actually changes.
@@ -85,6 +133,15 @@ watch(() => props.stations, (stations) => {
 })
 
 watch(() => props.selectedId, id => applySelection(id))
+
+watch(
+  () => props.homeLocation,
+  (next, prev) => {
+    const moved = !!next && (!prev || next.lat !== prev.lat || next.lng !== prev.lng)
+    syncHomeMarker(moved)
+  },
+  { deep: true },
+)
 
 watch(styleUrl, (url) => {
   map?.setStyle(url)
@@ -115,10 +172,13 @@ function initMap(el: HTMLElement) {
   map.on('moveend', emitBounds)
   popup = new maplibregl.Popup({ closeButton: false, offset: 24, maxWidth: '260px', className: 'station-popup' })
   rebuildMarkers()
+  syncHomeMarker(!!props.homeLocation)
   applySelection(props.selectedId)
 }
 
 onBeforeUnmount(() => {
+  homeMarker?.remove()
+  homeMarker = null
   map?.remove()
   map = null
 })
@@ -127,6 +187,7 @@ onBeforeUnmount(() => {
 <template>
   <div :ref="onEl" class="relative h-full w-full">
     <UButton
+      v-if="!hideLocateButton"
       class="absolute right-4 top-4 z-10 shadow-md"
       color="neutral"
       variant="outline"
@@ -173,6 +234,43 @@ onBeforeUnmount(() => {
 .station-pin-shape svg {
   width: 15px;
   height: 15px;
+  color: #ffffff;
+  transform: rotate(45deg);
+}
+
+.home-pin {
+  z-index: 5;
+  width: 40px;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.home-pin-shape {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin: 0 auto;
+  border: 2.5px solid #ffffff;
+  border-radius: 50% 50% 50% 0;
+  background: #0f766e;
+  box-shadow: 0 4px 12px rgb(15 23 42 / 0.4);
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.home-pin:hover .home-pin-shape {
+  background: #115e59;
+  transform: rotate(-45deg) scale(1.06);
+}
+
+.home-pin-shape svg {
+  width: 17px;
+  height: 17px;
   color: #ffffff;
   transform: rotate(45deg);
 }
