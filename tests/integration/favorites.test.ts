@@ -230,7 +230,7 @@ describe('favorites API integration', () => {
         lng: -0.1342,
         isHome: true,
       })
-      expect(secondHome.status).toBe(201)
+      expect(secondHome.status).toBe(200)
       expect(secondHome.body.id).toBe(firstHome.body.id)
       expect(secondHome.body.name).toBe('Home')
       expect(secondHome.body.address).toBe('50 Regent St, London')

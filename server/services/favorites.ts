@@ -179,7 +179,10 @@ export async function listFavorites(
   }
 }
 
-export async function createFavorite(userId: string, input: FavoriteInput): Promise<Place> {
+export async function createFavorite(
+  userId: string,
+  input: FavoriteInput,
+): Promise<{ place: Place; created: boolean }> {
   const prisma = usePrisma()
 
   if (!input.isHome) {
@@ -193,17 +196,17 @@ export async function createFavorite(userId: string, input: FavoriteInput): Prom
         isHome: false,
       },
     })
-    return toPlace(created)
+    return { place: toPlace(created), created: true }
   }
 
-  const saved = await prisma.$transaction(async (tx) => {
+  return prisma.$transaction(async (tx) => {
     const existingHome = await tx.favorite.findFirst({
       where: { userId, isHome: true },
       select: { id: true },
     })
 
     if (existingHome) {
-      return tx.favorite.update({
+      const updated = await tx.favorite.update({
         where: { id: existingHome.id },
         data: {
           name: HOME_DEFAULT_NAME,
@@ -213,9 +216,10 @@ export async function createFavorite(userId: string, input: FavoriteInput): Prom
           isHome: true,
         },
       })
+      return { place: toPlace(updated), created: false }
     }
 
-    return tx.favorite.create({
+    const created = await tx.favorite.create({
       data: {
         userId,
         name: HOME_DEFAULT_NAME,
@@ -225,8 +229,8 @@ export async function createFavorite(userId: string, input: FavoriteInput): Prom
         isHome: true,
       },
     })
+    return { place: toPlace(created), created: true }
   })
-  return toPlace(saved)
 }
 
 export async function updateFavorite(
