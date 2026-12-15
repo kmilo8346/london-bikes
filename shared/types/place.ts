@@ -6,3 +6,17 @@ export interface Place {
   lat: number
   lng: number
 }
+
+export interface AddressSuggestion {
+  placeId: string
+  mainText: string
+  secondaryText: string
+  description: string
+}
+
+export interface ResolvedAddress {
+  placeId: string
+  address: string
+  lat: number
+  lng: number
+}
