@@ -12,11 +12,14 @@ const { t } = useI18n()
 
 const email = computed(() => String(route.query.email ?? '').trim())
 const hasValidEmail = computed(() => EMAIL_RE.test(email.value))
-const authBackTo = computed(() =>
-  typeof route.query.redirect === 'string' && route.query.redirect
-    ? { path: '/auth', query: { redirect: route.query.redirect } }
-    : '/auth'
-)
+const authBackTo = computed(() => {
+  const query: Record<string, string> = {}
+  if (route.query.mode === 'signup') query.mode = 'signup'
+  if (typeof route.query.redirect === 'string' && route.query.redirect) {
+    query.redirect = route.query.redirect
+  }
+  return Object.keys(query).length ? { path: '/auth', query } : '/auth'
+})
 
 const verify = reactive({ code: [] as (number | undefined)[] })
 const toast = useToast()
@@ -133,13 +136,13 @@ async function resend() {
     <AppHeader hide-auth />
     <div class="px-6 pt-6">
       <UButton
-        to="/"
+        :to="authBackTo"
         variant="link"
         color="neutral"
         icon="i-lucide-arrow-left"
         class="-ml-2 font-semibold text-highlighted"
       >
-        {{ $t('common.backToMap') }}
+        {{ $t('common.back') }}
       </UButton>
     </div>
 

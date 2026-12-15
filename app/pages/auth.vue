@@ -72,6 +72,7 @@ async function onSubmit(kind: 'login' | 'signup') {
   }
   if (verificationRequired) {
     const query: Record<string, string> = { email: body.email }
+    if (kind === 'signup') query.mode = 'signup'
     if (typeof route.query.redirect === 'string' && route.query.redirect) {
       query.redirect = route.query.redirect
     }
