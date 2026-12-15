@@ -2,6 +2,16 @@
   "app": {
     "title": "London en bici"
   },
+  "seo": {
+    "defaultTitle": "London en bici — Bicicletas y anclajes en Londres en tiempo real",
+    "description": "Explora estaciones de Santander Cycles en Londres, consulta bicis normales, eléctricas y anclajes libres en tiempo real, y planifica tu viaje.",
+    "imageAlt": "London en bici: mapa interactivo de estaciones y disponibilidad en tiempo real de Santander Cycles en Londres",
+    "pages": {
+      "login": "Iniciar sesión",
+      "signup": "Crear cuenta",
+      "verify": "Verificar correo"
+    }
+  },
   "header": {
     "enter": "Entrar",
     "login": "Iniciar sesión",

@@ -10,6 +10,14 @@ const route = useRoute()
 const auth = useAuthStore()
 const { locale, t } = useI18n()
 
+useHead({
+  title: () => t('seo.pages.verify'),
+})
+
+useSeoMeta({
+  robots: 'noindex, nofollow',
+})
+
 const email = computed(() => String(route.query.email ?? '').trim())
 const hasValidEmail = computed(() => EMAIL_RE.test(email.value))
 const authBackTo = computed(() => {

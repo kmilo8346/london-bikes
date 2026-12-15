@@ -14,6 +14,10 @@ const HIGHLIGHT_DURATION_MS = 1600
 const { t } = useI18n()
 const toast = useToast()
 
+useHead({
+  title: () => t('nav.favorites'),
+})
+
 const home = ref<Place | null>(null)
 const places = ref<Place[]>([])
 const nextCursor = ref<string | null>(null)
