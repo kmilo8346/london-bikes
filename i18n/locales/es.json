@@ -183,5 +183,47 @@
   "error": {
     "title": "No se pudieron cargar los datos",
     "retry": "Reintentar"
+  },
+  "plan": {
+    "title": "Planificar viaje",
+    "origin": "Origen",
+    "destination": "Destino",
+    "originPlaceholder": "¿Desde dónde sales?",
+    "destinationPlaceholder": "¿A dónde vas?",
+    "swap": "Intercambiar origen y destino",
+    "search": "Buscar viajes",
+    "clear": "Borrar",
+    "myPlaces": "Mis lugares",
+    "addresses": "Direcciones",
+    "pickOnMap": "Seleccionar punto en el mapa",
+    "poweredByGoogle": "con tecnología de Google",
+    "noFavoriteMatches": "Ningún lugar guardado coincide",
+    "pickingOrigin": "Toca el mapa para elegir el origen",
+    "pickingDestination": "Toca el mapa para elegir el destino",
+    "cancel": "Cancelar",
+    "mapPoint": "Punto en el mapa",
+    "optionsCount": "Sin opciones de viaje | {n} opción de viaje | {n} opciones de viaje",
+    "searching": "Buscando viajes…",
+    "minutes": "{n} min",
+    "arriveAt": "Llegas {time}",
+    "fastest": "Más rápido",
+    "risk": {
+      "low": "Riesgo bajo",
+      "medium": "Riesgo medio",
+      "high": "Riesgo alto"
+    },
+    "walkMinutes": "Camina {n} min",
+    "rideMinutes": "Pedalea {n} min",
+    "toPlace": "hasta {place}",
+    "freeDocksOnArrival": "Sin anclajes libres estimados al llegar | {n} anclaje libre estimado al llegar | {n} anclajes libres estimados al llegar",
+    "legendWalk": "A pie",
+    "legendBike": "En bici",
+    "illustrative": "Tiempos y disponibilidad ilustrativos",
+    "emptyTitle": "Elige origen y destino",
+    "emptyHint": "Te mostraremos las mejores estaciones para recoger y dejar la bici.",
+    "noTripsTitle": "No encontramos viajes",
+    "noTripsHint": "No hay estaciones con bicis o anclajes cerca. Prueba otro punto.",
+    "expandList": "Expandir opciones de viaje",
+    "collapseList": "Contraer opciones de viaje"
   }
 }
