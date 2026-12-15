@@ -12,6 +12,7 @@ definePageMeta({
 
 const SIMULATED_SEARCH_MS = 600
 const FAVORITES_LIMIT = 50
+const STATIONS_REFRESH_MS = 60_000
 const DESKTOP_QUERY = '(min-width: 768px)'
 
 const { t } = useI18n()
@@ -136,6 +137,17 @@ async function loadData() {
   if (favoritesRes.status === 'fulfilled') favorites.value = favoritesRes.value.data
 }
 
+// Same background refresh as Estaciones; a failed poll keeps the last data.
+async function refreshStations() {
+  try {
+    stations.value = (await $fetch<StationsEnvelope>('/api/stations')).data
+  }
+  catch {
+    // silent: stale availability is better than blanking the map
+  }
+}
+
+let refreshTimer: ReturnType<typeof setInterval> | undefined
 let mediaQuery: MediaQueryList | undefined
 let resizeObserver: ResizeObserver | undefined
 
@@ -145,6 +157,7 @@ function onMediaChange() {
 
 onMounted(() => {
   loadData()
+  refreshTimer = setInterval(refreshStations, STATIONS_REFRESH_MS)
   mediaQuery = window.matchMedia(DESKTOP_QUERY)
   onMediaChange()
   mediaQuery.addEventListener('change', onMediaChange)
@@ -156,6 +169,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   clearTimeout(simulatedTimer)
+  clearInterval(refreshTimer)
   mediaQuery?.removeEventListener('change', onMediaChange)
   resizeObserver?.disconnect()
 })
@@ -254,7 +268,7 @@ onBeforeUnmount(() => {
 
       <div class="border-t border-default px-5 py-3">
         <p class="text-xs italic text-dimmed">
-          {{ $t('plan.illustrative') }}
+          {{ $t('explorer.availabilityNote') }}
         </p>
       </div>
     </aside>
@@ -400,7 +414,7 @@ onBeforeUnmount(() => {
           />
         </div>
         <p class="pt-3 text-center text-xs italic text-dimmed">
-          {{ $t('plan.illustrative') }}
+          {{ $t('explorer.availabilityNote') }}
         </p>
       </BottomSheet>
     </div>

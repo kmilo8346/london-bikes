@@ -218,7 +218,6 @@
     "freeDocksOnArrival": "No free docks expected on arrival | {n} free dock expected on arrival | {n} free docks expected on arrival",
     "legendWalk": "Walking",
     "legendBike": "Cycling",
-    "illustrative": "Times and availability are illustrative",
     "emptyTitle": "Choose origin and destination",
     "emptyHint": "We'll show you the best stations to pick up and drop off a bike.",
     "noTripsTitle": "No trips found",

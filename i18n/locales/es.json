@@ -218,7 +218,6 @@
     "freeDocksOnArrival": "Sin anclajes libres estimados al llegar | {n} anclaje libre estimado al llegar | {n} anclajes libres estimados al llegar",
     "legendWalk": "A pie",
     "legendBike": "En bici",
-    "illustrative": "Tiempos y disponibilidad ilustrativos",
     "emptyTitle": "Elige origen y destino",
     "emptyHint": "Te mostraremos las mejores estaciones para recoger y dejar la bici.",
     "noTripsTitle": "No encontramos viajes",
