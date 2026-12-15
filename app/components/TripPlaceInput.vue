@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { AddressSuggestion, Place, ResolvedAddress } from '#shared/types/place'
-import type { TripPoint } from '~/utils/trip-planner-mock'
+import type { TripPoint } from '#shared/types/trip'
 
 const MIN_GOOGLE_QUERY_LENGTH = 3
 const DEBOUNCE_MS = 300

@@ -207,11 +207,14 @@
     "minutes": "{n} min",
     "arriveAt": "Arrive {time}",
     "fastest": "Fastest",
+    "recommended": "Recommended",
     "risk": {
       "low": "Low risk",
       "medium": "Medium risk",
       "high": "High risk"
     },
+    "lowCertainty": "Low certainty",
+    "lowCertaintyHint": "Based on current occupancy ({occupancy}%), not enough history",
     "walkMinutes": "Walk {n} min",
     "rideMinutes": "Ride {n} min",
     "toPlace": "to {place}",
@@ -222,6 +225,10 @@
     "emptyHint": "We'll show you the best stations to pick up and drop off a bike.",
     "noTripsTitle": "No trips found",
     "noTripsHint": "No stations with bikes or docks nearby. Try another point.",
+    "noSyncTitle": "Station data unavailable",
+    "noSyncHint": "No successful sync yet. Please try again in a minute.",
+    "searchErrorTitle": "Couldn't plan your trip",
+    "searchErrorHint": "Please try again in a few seconds.",
     "expandList": "Expand trip options",
     "collapseList": "Collapse trip options"
   }

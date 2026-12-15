@@ -207,11 +207,14 @@
     "minutes": "{n} min",
     "arriveAt": "Llegas {time}",
     "fastest": "Más rápido",
+    "recommended": "Recomendado",
     "risk": {
       "low": "Riesgo bajo",
       "medium": "Riesgo medio",
       "high": "Riesgo alto"
     },
+    "lowCertainty": "Menor certeza",
+    "lowCertaintyHint": "Basado en ocupación actual ({occupancy}%), sin historial suficiente",
     "walkMinutes": "Camina {n} min",
     "rideMinutes": "Pedalea {n} min",
     "toPlace": "hasta {place}",
@@ -222,6 +225,10 @@
     "emptyHint": "Te mostraremos las mejores estaciones para recoger y dejar la bici.",
     "noTripsTitle": "No encontramos viajes",
     "noTripsHint": "No hay estaciones con bicis o anclajes cerca. Prueba otro punto.",
+    "noSyncTitle": "Faltan datos de estaciones",
+    "noSyncHint": "Todavía no hay una sincronización exitosa. Inténtalo de nuevo en un minuto.",
+    "searchErrorTitle": "No pudimos planificar tu viaje",
+    "searchErrorHint": "Inténtalo de nuevo en unos segundos.",
     "expandList": "Expandir opciones de viaje",
     "collapseList": "Contraer opciones de viaje"
   }
