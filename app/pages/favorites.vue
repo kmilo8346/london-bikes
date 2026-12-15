@@ -408,11 +408,7 @@ async function confirmDelete() {
               icon="i-lucide-bookmark"
               :title="$t('places.emptyTitle')"
               :message="$t('places.emptyMessage')"
-            >
-              <UButton icon="i-lucide-plus" color="primary" @click="openAddModal">
-                {{ $t('places.add') }}
-              </UButton>
-            </AppEmpty>
+            />
           </div>
         </Transition>
       </div>
