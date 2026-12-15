@@ -40,13 +40,13 @@ describe('places API integration', () => {
   let authClient: HttpClient
 
   beforeAll(async () => {
-    await prisma.user.deleteMany()
+    await prisma.user.deleteMany({ where: { email: TEST_EMAIL } })
     await clearMailpitForDomain(TEST_DOMAIN)
     authClient = await createAuthenticatedClient()
   })
 
   afterAll(async () => {
-    await prisma.user.deleteMany()
+    await prisma.user.deleteMany({ where: { email: TEST_EMAIL } })
     await clearMailpitForDomain(TEST_DOMAIN)
     await prisma.$disconnect()
   })
