@@ -1,18 +1,22 @@
 <script setup lang="ts">
 import type { Station } from '#shared/types/station'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   station: Station
   selected?: boolean
-  distanceMeters?: number | null
-}>()
+  showDistance?: boolean
+}>(), {
+  selected: false,
+  showDistance: false,
+})
 
 defineEmits<{
   select: []
 }>()
 
 const formattedDistance = computed(() => {
-  const meters = props.distanceMeters
+  if (!props.showDistance) return null
+  const meters = props.station.distanceMeters
   if (meters == null) return null
   if (meters < 1000) {
     const rounded = Math.round(meters / 10) * 10 || Math.round(meters)
@@ -22,9 +26,8 @@ const formattedDistance = computed(() => {
 })
 
 const walkingMinutes = computed(() => {
-  const meters = props.distanceMeters
-  if (meters == null) return null
-  return Math.max(1, Math.round(meters / 80))
+  if (!props.showDistance) return null
+  return props.station.walkingMinutes
 })
 </script>
 

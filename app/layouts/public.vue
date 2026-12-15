@@ -1,0 +1,8 @@
+<template>
+  <div class="flex h-dvh flex-col bg-default">
+    <AppHeader />
+    <main class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      <slot />
+    </main>
+  </div>
+</template>
