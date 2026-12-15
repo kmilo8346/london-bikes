@@ -185,7 +185,25 @@ describe('favorites API integration', () => {
       expect(badIsHome.body.message).toBe('invalid_is_home')
     })
 
-    it('unsets previous home for the same user when creating a new home without affecting other users', async () => {
+    it('normalizes home name to Home and allows omitting name when isHome is true', async () => {
+      const res = await userA.client.post<Place>('/api/favorites', {
+        address: '24 Camden High St, London',
+        lat: 51.539,
+        lng: -0.1426,
+        isHome: true,
+      })
+
+      expect(res.status).toBe(201)
+      expect(res.body).toMatchObject({
+        name: 'Home',
+        address: '24 Camden High St, London',
+        lat: 51.539,
+        lng: -0.1426,
+        isHome: true,
+      })
+    })
+
+    it('replaces existing home in place for the same user without affecting other users', async () => {
       const userBHome = await userB.client.post<Place>('/api/favorites', {
         name: 'Bob Home',
         address: '1 Baker St, London',
@@ -194,6 +212,7 @@ describe('favorites API integration', () => {
         isHome: true,
       })
       expect(userBHome.status).toBe(201)
+      expect(userBHome.body.name).toBe('Home')
 
       const firstHome = await userA.client.post<Place>('/api/favorites', {
         name: 'Old Home',
@@ -211,17 +230,19 @@ describe('favorites API integration', () => {
         lng: -0.1342,
         isHome: true,
       })
-      expect(secondHome.status).toBe(201)
+      expect(secondHome.status).toBe(200)
+      expect(secondHome.body.id).toBe(firstHome.body.id)
+      expect(secondHome.body.name).toBe('Home')
+      expect(secondHome.body.address).toBe('50 Regent St, London')
 
       const listA = await userA.client.get<FavoritesEnvelope>('/api/favorites')
       expect(listA.status).toBe(200)
-      expect(listA.body.data.map(p => ({ id: p.id, isHome: p.isHome }))).toEqual([
-        { id: secondHome.body.id, isHome: true },
-        { id: firstHome.body.id, isHome: false },
-      ])
+      expect(listA.body.home).toEqual(secondHome.body)
+      expect(listA.body.data).toEqual([])
 
       const listB = await userB.client.get<FavoritesEnvelope>('/api/favorites')
-      expect(listB.body.data[0]?.isHome).toBe(true)
+      expect(listB.body.home).toMatchObject({ id: userBHome.body.id, isHome: true, name: 'Home' })
+      expect(listB.body.data).toEqual([])
     })
   })
 
@@ -230,6 +251,7 @@ describe('favorites API integration', () => {
       const res = await userA.client.get<FavoritesEnvelope>('/api/favorites')
       expect(res.status).toBe(200)
       expect(res.body).toEqual({
+        home: null,
         data: [],
         metaData: {
           limit: 10,
@@ -239,9 +261,21 @@ describe('favorites API integration', () => {
       })
     })
 
-    it('paginates newest-first across multiple pages with cursor envelope and isolates users', async () => {
-      // Seed 12 favorites for userA with deterministic timestamps and 2 for userB
+    it('returns home separately and paginates non-home favorites newest-first across pages', async () => {
+      // Seed 1 oldest home + 12 regular favorites for userA with deterministic timestamps
       const baseTime = new Date('2026-12-01T10:00:00.000Z').getTime()
+      const homeRow = await prisma.favorite.create({
+        data: {
+          userId: userA.userId,
+          name: 'Home',
+          address: '1 Oldest Home Rd, London',
+          lat: 51.5,
+          long: -0.1,
+          isHome: true,
+          createdAt: new Date(baseTime),
+        },
+      })
+
       const seededIds: string[] = []
       for (let i = 1; i <= 12; i++) {
         const row = await prisma.favorite.create({
@@ -251,7 +285,7 @@ describe('favorites API integration', () => {
             address: `${i} London Rd, London`,
             lat: 51.5 + i * 0.001,
             long: -0.1 - i * 0.001,
-            isHome: i === 1,
+            isHome: false,
             createdAt: new Date(baseTime + i * 1000),
           },
         })
@@ -271,9 +305,10 @@ describe('favorites API integration', () => {
 
       const expectedNewestFirst = [...seededIds].reverse()
 
-      // Page 1 (limit=5)
+      // Page 1 (limit=5) — home is always returned even though it is the oldest row
       const page1 = await userA.client.get<FavoritesEnvelope>('/api/favorites?limit=5')
       expect(page1.status).toBe(200)
+      expect(page1.body.home?.id).toBe(homeRow.id)
       expect(page1.body.data.map(p => p.id)).toEqual(expectedNewestFirst.slice(0, 5))
       expect(page1.body.metaData.limit).toBe(5)
       expect(page1.body.metaData.hasMore).toBe(true)
@@ -284,6 +319,7 @@ describe('favorites API integration', () => {
         `/api/favorites?limit=5&cursor=${encodeURIComponent(page1.body.metaData.nextCursor!)}`,
       )
       expect(page2.status).toBe(200)
+      expect(page2.body.home?.id).toBe(homeRow.id)
       expect(page2.body.data.map(p => p.id)).toEqual(expectedNewestFirst.slice(5, 10))
       expect(page2.body.metaData.hasMore).toBe(true)
       expect(page2.body.metaData.nextCursor).toBeTruthy()
@@ -297,9 +333,10 @@ describe('favorites API integration', () => {
       expect(page3.body.metaData.hasMore).toBe(false)
       expect(page3.body.metaData.nextCursor).toBeNull()
 
-      // Confirm userB's item never leaked into userA's pages
+      // Confirm userB's item never leaked and home is never duplicated inside data
       const allIds = [...page1.body.data, ...page2.body.data, ...page3.body.data].map(p => p.id)
       expect(new Set(allIds).size).toBe(12)
+      expect(allIds).not.toContain(homeRow.id)
     })
 
     it('rejects invalid limit or cursor with 400', async () => {
@@ -322,9 +359,8 @@ describe('favorites API integration', () => {
   })
 
   describe('PATCH /api/favorites/:id', () => {
-    it('updates an existing favorite and switches isHome cleanly', async () => {
+    it('updates a regular favorite and updates home while keeping canonical Home name', async () => {
       const home = await userA.client.post<Place>('/api/favorites', {
-        name: 'Home 1',
         address: '24 Camden High St, London',
         lat: 51.539,
         lng: -0.1426,
@@ -338,26 +374,74 @@ describe('favorites API integration', () => {
         isHome: false,
       })
 
-      const updateRes = await userA.client.patch<Place>(`/api/favorites/${work.body.id}`, {
-        name: 'New Home Studio',
+      const updatedWork = await userA.client.patch<Place>(`/api/favorites/${work.body.id}`, {
+        name: 'New Office',
         address: '12 Finsbury Square, London',
         lat: 51.522,
         lng: -0.086,
-        isHome: true,
+        isHome: false,
       })
-      expect(updateRes.status).toBe(200)
-      expect(updateRes.body).toEqual({
+      expect(updatedWork.status).toBe(200)
+      expect(updatedWork.body).toEqual({
         id: work.body.id,
-        name: 'New Home Studio',
+        name: 'New Office',
         address: '12 Finsbury Square, London',
         lat: 51.522,
         lng: -0.086,
-        isHome: true,
+        isHome: false,
       })
 
-      const listRes = await userA.client.get<FavoritesEnvelope>('/api/favorites')
-      const previousHome = listRes.body.data.find(item => item.id === home.body.id)
-      expect(previousHome?.isHome).toBe(false)
+      const updatedHome = await userA.client.patch<Place>(`/api/favorites/${home.body.id}`, {
+        name: 'Custom Name Ignored',
+        address: '50 Regent St, London',
+        lat: 51.5101,
+        lng: -0.1342,
+        isHome: true,
+      })
+      expect(updatedHome.status).toBe(200)
+      expect(updatedHome.body).toEqual({
+        id: home.body.id,
+        name: 'Home',
+        address: '50 Regent St, London',
+        lat: 51.5101,
+        lng: -0.1342,
+        isHome: true,
+      })
+    })
+
+    it('rejects changing isHome status on PATCH with 400', async () => {
+      const home = await userA.client.post<Place>('/api/favorites', {
+        address: '24 Camden High St, London',
+        lat: 51.539,
+        lng: -0.1426,
+        isHome: true,
+      })
+      const work = await userA.client.post<Place>('/api/favorites', {
+        name: 'Work',
+        address: '10 Finsbury Square, London',
+        lat: 51.5215,
+        lng: -0.0856,
+        isHome: false,
+      })
+
+      const promoteWork = await userA.client.patch<ErrorBody>(`/api/favorites/${work.body.id}`, {
+        address: '10 Finsbury Square, London',
+        lat: 51.5215,
+        lng: -0.0856,
+        isHome: true,
+      })
+      expect(promoteWork.status).toBe(400)
+      expect(promoteWork.body.message).toBe('cannot_change_home_status')
+
+      const demoteHome = await userA.client.patch<ErrorBody>(`/api/favorites/${home.body.id}`, {
+        name: 'Old Home',
+        address: '24 Camden High St, London',
+        lat: 51.539,
+        lng: -0.1426,
+        isHome: false,
+      })
+      expect(demoteHome.status).toBe(400)
+      expect(demoteHome.body.message).toBe('cannot_change_home_status')
     })
 
     it('returns 404 when updating a non-existent or another user favorite', async () => {
@@ -404,6 +488,22 @@ describe('favorites API integration', () => {
       expect(listRes.body.data).toEqual([])
     })
 
+    it('deletes the user home and sets home to null in the list envelope', async () => {
+      const home = await userA.client.post<Place>('/api/favorites', {
+        address: '24 Camden High St, London',
+        lat: 51.539,
+        lng: -0.1426,
+        isHome: true,
+      })
+
+      const delRes = await userA.client.delete(`/api/favorites/${home.body.id}`)
+      expect(delRes.status).toBe(204)
+
+      const listRes = await userA.client.get<FavoritesEnvelope>('/api/favorites')
+      expect(listRes.body.home).toBeNull()
+      expect(listRes.body.data).toEqual([])
+    })
+
     it('returns 404 when deleting a non-existent or another user favorite', async () => {
       const userBFav = await userB.client.post<Place>('/api/favorites', {
         name: 'Bob Place',
@@ -430,7 +530,6 @@ describe('favorites API integration', () => {
       expect(await findUserHome(userA.userId)).toBeNull()
 
       const home1 = await userA.client.post<Place>('/api/favorites', {
-        name: 'Casa Camden',
         address: '24 Camden High St, London',
         lat: 51.539,
         lng: -0.1426,
@@ -439,33 +538,15 @@ describe('favorites API integration', () => {
       expect(await findUserHome(userA.userId)).toEqual(home1.body)
 
       const home2 = await userA.client.post<Place>('/api/favorites', {
-        name: 'Casa Soho',
         address: '50 Regent St, London',
         lat: 51.5101,
         lng: -0.1342,
         isHome: true,
       })
+      expect(home2.body.id).toBe(home1.body.id)
       expect(await findUserHome(userA.userId)).toEqual(home2.body)
 
-      await userA.client.patch(`/api/favorites/${home2.body.id}`, {
-        name: 'Soho Flat',
-        address: '50 Regent St, London',
-        lat: 51.5101,
-        lng: -0.1342,
-        isHome: false,
-      })
-      expect(await findUserHome(userA.userId)).toBeNull()
-
-      await userA.client.patch(`/api/favorites/${home1.body.id}`, {
-        name: 'Casa Camden',
-        address: '24 Camden High St, London',
-        lat: 51.539,
-        lng: -0.1426,
-        isHome: true,
-      })
-      expect((await findUserHome(userA.userId))?.id).toBe(home1.body.id)
-
-      await userA.client.delete(`/api/favorites/${home1.body.id}`)
+      await userA.client.delete(`/api/favorites/${home2.body.id}`)
       expect(await findUserHome(userA.userId)).toBeNull()
     })
   })

@@ -13,7 +13,12 @@ defineEmits<{
   delete: [place: Place]
 }>()
 
+const { t } = useI18n()
+
 const iconName = computed(() => (props.place.isHome ? 'i-lucide-home' : 'i-lucide-star'))
+const displayName = computed(() =>
+  props.place.isHome ? t('nearHome.form.defaultName') : props.place.name,
+)
 </script>
 
 <template>
@@ -30,7 +35,7 @@ const iconName = computed(() => (props.place.isHome ? 'i-lucide-home' : 'i-lucid
       />
       <div class="min-w-0 flex-1">
         <h2 class="truncate text-base font-bold text-highlighted md:text-lg">
-          {{ place.name }}
+          {{ displayName }}
         </h2>
         <p class="mt-0.5 text-sm text-default md:text-base">
           {{ place.address }}
@@ -42,7 +47,7 @@ const iconName = computed(() => (props.place.isHome ? 'i-lucide-home' : 'i-lucid
           variant="ghost"
           color="neutral"
           size="md"
-          :aria-label="$t('places.editAria', { name: place.name })"
+          :aria-label="$t('places.editAria', { name: displayName })"
           @click="$emit('edit', place)"
         />
         <UButton
@@ -50,7 +55,7 @@ const iconName = computed(() => (props.place.isHome ? 'i-lucide-home' : 'i-lucid
           variant="ghost"
           color="neutral"
           size="md"
-          :aria-label="$t('places.deleteAria', { name: place.name })"
+          :aria-label="$t('places.deleteAria', { name: displayName })"
           @click="$emit('delete', place)"
         />
       </div>

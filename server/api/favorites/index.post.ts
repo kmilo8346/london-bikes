@@ -12,9 +12,9 @@ export default defineEventHandler(async (event): Promise<Place> => {
 
   try {
     const input = parseFavoriteInput(body)
-    const created = await createFavorite(user.userId, input)
-    setResponseStatus(event, 201)
-    return created
+    const { place, created } = await createFavorite(user.userId, input)
+    setResponseStatus(event, created ? 201 : 200)
+    return place
   }
   catch (err) {
     if (err instanceof FavoriteServiceError) {

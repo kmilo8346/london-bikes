@@ -1,4 +1,10 @@
-import { FAVORITE_MAX_NAME_LENGTH, type FavoriteInput, type FavoritesEnvelope, type Place } from '#shared/types/place'
+import {
+  FAVORITE_MAX_NAME_LENGTH,
+  HOME_DEFAULT_NAME,
+  type FavoriteInput,
+  type FavoritesEnvelope,
+  type Place,
+} from '#shared/types/place'
 import { usePrisma } from '../database/client'
 import type { Favorite } from '../database/generated/prisma/client'
 
@@ -60,9 +66,23 @@ export function parseFavoriteInput(body: unknown): FavoriteInput {
 
   const raw = body as Record<string, unknown>
 
-  const name = typeof raw.name === 'string' ? raw.name.trim() : ''
-  if (!name || name.length > MAX_NAME_LENGTH) {
-    throw new FavoriteServiceError(400, 'invalid_name')
+  let isHome = false
+  if (raw.isHome !== undefined) {
+    if (typeof raw.isHome !== 'boolean') {
+      throw new FavoriteServiceError(400, 'invalid_is_home')
+    }
+    isHome = raw.isHome
+  }
+
+  let name: string
+  if (isHome) {
+    name = HOME_DEFAULT_NAME
+  }
+  else {
+    name = typeof raw.name === 'string' ? raw.name.trim() : ''
+    if (!name || name.length > MAX_NAME_LENGTH) {
+      throw new FavoriteServiceError(400, 'invalid_name')
+    }
   }
 
   const address = typeof raw.address === 'string' ? raw.address.trim() : ''
@@ -77,14 +97,6 @@ export function parseFavoriteInput(body: unknown): FavoriteInput {
     || typeof lng !== 'number' || !Number.isFinite(lng) || lng < -180 || lng > 180
   ) {
     throw new FavoriteServiceError(400, 'invalid_coordinates')
-  }
-
-  let isHome = false
-  if (raw.isHome !== undefined) {
-    if (typeof raw.isHome !== 'boolean') {
-      throw new FavoriteServiceError(400, 'invalid_is_home')
-    }
-    isHome = raw.isHome
   }
 
   return { name, address, lat, lng, isHome }
@@ -124,25 +136,32 @@ export async function listFavorites(
 ): Promise<FavoritesEnvelope> {
   const limit = options.limit ?? DEFAULT_FAVORITES_LIMIT
   const decoded = options.cursor ? decodeCursor(options.cursor) : null
+  const prisma = usePrisma()
 
-  const rows = await usePrisma().favorite.findMany({
-    where: {
-      userId,
-      ...(decoded
-        ? {
-            OR: [
-              { createdAt: { lt: decoded.createdAt } },
-              { createdAt: decoded.createdAt, id: { lt: decoded.id } },
-            ],
-          }
-        : {}),
-    },
-    orderBy: [
-      { createdAt: 'desc' },
-      { id: 'desc' },
-    ],
-    take: limit + 1,
-  })
+  const [homeRow, rows] = await Promise.all([
+    prisma.favorite.findFirst({
+      where: { userId, isHome: true },
+    }),
+    prisma.favorite.findMany({
+      where: {
+        userId,
+        isHome: false,
+        ...(decoded
+          ? {
+              OR: [
+                { createdAt: { lt: decoded.createdAt } },
+                { createdAt: decoded.createdAt, id: { lt: decoded.id } },
+              ],
+            }
+          : {}),
+      },
+      orderBy: [
+        { createdAt: 'desc' },
+        { id: 'desc' },
+      ],
+      take: limit + 1,
+    }),
+  ])
 
   const hasMore = rows.length > limit
   const pageRows = hasMore ? rows.slice(0, limit) : rows
@@ -150,6 +169,7 @@ export async function listFavorites(
   const nextCursor = hasMore && lastRow ? encodeCursor(lastRow.createdAt, lastRow.id) : null
 
   return {
+    home: homeRow ? toPlace(homeRow) : null,
     data: pageRows.map(toPlace),
     metaData: {
       limit,
@@ -159,7 +179,10 @@ export async function listFavorites(
   }
 }
 
-export async function createFavorite(userId: string, input: FavoriteInput): Promise<Place> {
+export async function createFavorite(
+  userId: string,
+  input: FavoriteInput,
+): Promise<{ place: Place; created: boolean }> {
   const prisma = usePrisma()
 
   if (!input.isHome) {
@@ -173,26 +196,41 @@ export async function createFavorite(userId: string, input: FavoriteInput): Prom
         isHome: false,
       },
     })
-    return toPlace(created)
+    return { place: toPlace(created), created: true }
   }
 
-  const created = await prisma.$transaction(async (tx) => {
-    await tx.favorite.updateMany({
+  return prisma.$transaction(async (tx) => {
+    const existingHome = await tx.favorite.findFirst({
       where: { userId, isHome: true },
-      data: { isHome: false },
+      select: { id: true },
     })
-    return tx.favorite.create({
+
+    if (existingHome) {
+      const updated = await tx.favorite.update({
+        where: { id: existingHome.id },
+        data: {
+          name: HOME_DEFAULT_NAME,
+          address: input.address,
+          lat: input.lat,
+          long: input.lng,
+          isHome: true,
+        },
+      })
+      return { place: toPlace(updated), created: false }
+    }
+
+    const created = await tx.favorite.create({
       data: {
         userId,
-        name: input.name,
+        name: HOME_DEFAULT_NAME,
         address: input.address,
         lat: input.lat,
         long: input.lng,
         isHome: true,
       },
     })
+    return { place: toPlace(created), created: true }
   })
-  return toPlace(created)
 }
 
 export async function updateFavorite(
@@ -205,27 +243,24 @@ export async function updateFavorite(
   const updated = await prisma.$transaction(async (tx) => {
     const existing = await tx.favorite.findFirst({
       where: { id: favoriteId, userId },
-      select: { id: true },
+      select: { id: true, isHome: true },
     })
     if (!existing) {
       throw new FavoriteServiceError(404, 'favorite_not_found')
     }
 
-    if (input.isHome) {
-      await tx.favorite.updateMany({
-        where: { userId, isHome: true, id: { not: favoriteId } },
-        data: { isHome: false },
-      })
+    if (input.isHome !== existing.isHome) {
+      throw new FavoriteServiceError(400, 'cannot_change_home_status')
     }
 
     return tx.favorite.update({
       where: { id: favoriteId },
       data: {
-        name: input.name,
+        name: existing.isHome ? HOME_DEFAULT_NAME : input.name,
         address: input.address,
         lat: input.lat,
         long: input.lng,
-        isHome: input.isHome,
+        isHome: existing.isHome,
       },
     })
   })

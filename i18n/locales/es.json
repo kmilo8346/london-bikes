@@ -52,7 +52,9 @@
     "editAria": "Editar {name}",
     "deleteAria": "Eliminar {name}",
     "emptyTitle": "Aún no tienes lugares guardados",
-    "emptyMessage": "Añade tu casa o lugares frecuentes para planificar viajes más rápido.",
+    "emptyMessage": "Añade tus lugares frecuentes para planificar viajes más rápido.",
+    "homeEmptyHint": "Configura tu dirección para ver las estaciones más cercanas.",
+    "homeSetupAction": "Configurar",
     "poweredByPrefix": "Con tecnología de",
     "loading": "Cargando lugares…",
     "loadingMore": "Cargando más lugares…",
@@ -76,7 +78,6 @@
       "addressSearching": "Buscando direcciones…",
       "addressNoResults": "No encontramos direcciones",
       "addressSearchError": "No pudimos buscar direcciones. Intenta de nuevo.",
-      "useAsHome": "Usar como mi casa",
       "save": "Guardar",
       "cancel": "Cancelar",
       "errors": {
@@ -88,7 +89,8 @@
     },
     "deleteConfirm": {
       "title": "¿Eliminar {name}?",
-      "message": "Esta dirección dejará de aparecer en tus lugares guardados."
+      "message": "Esta dirección dejará de aparecer en tus lugares guardados.",
+      "homeMessage": "Dejarás de tener una dirección de casa configurada. Podrás añadirla de nuevo cuando quieras."
     }
   },
   "common": {

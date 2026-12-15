@@ -25,7 +25,11 @@ const emit = defineEmits<{
   'pickOnMap': []
 }>()
 
-const { locale } = useI18n()
+const { locale, t } = useI18n()
+
+function placeDisplayName(place: Place) {
+  return place.isHome ? t('nearHome.form.defaultName') : place.name
+}
 const listboxId = useId()
 const containerRef = useTemplateRef<HTMLElement>('containerRef')
 
@@ -56,7 +60,7 @@ const isShowingSelection = computed(() => !!props.modelValue && query.value === 
 const favoriteMatches = computed(() => {
   const q = isShowingSelection.value ? '' : trimmed.value.toLowerCase()
   const list = q
-    ? props.favorites.filter(p => p.name.toLowerCase().includes(q))
+    ? props.favorites.filter(p => placeDisplayName(p).toLowerCase().includes(q))
     : [...props.favorites].sort((a, b) => Number(b.isHome) - Number(a.isHome))
   return list.slice(0, MAX_FAVORITES_SHOWN)
 })
@@ -149,7 +153,7 @@ async function choose(option: Option) {
   }
   if (option.kind === 'favorite') {
     const p = option.place
-    emit('update:modelValue', { label: p.name, address: p.address, lat: p.lat, lng: p.lng, source: 'favorite', isHome: p.isHome })
+    emit('update:modelValue', { label: placeDisplayName(p), address: p.address, lat: p.lat, lng: p.lng, source: 'favorite', isHome: p.isHome })
     isOpen.value = false
     return
   }
@@ -300,7 +304,7 @@ const leadingIcon = computed(() => {
         >
           <UIcon :name="place.isHome ? 'i-lucide-home' : 'i-lucide-bookmark'" class="size-5 shrink-0" :class="place.isHome ? 'text-primary' : 'text-highlighted'" />
           <span class="min-w-0 flex-1">
-            <span class="block truncate text-sm font-bold text-highlighted">{{ place.name }}</span>
+            <span class="block truncate text-sm font-bold text-highlighted">{{ placeDisplayName(place) }}</span>
             <span class="block truncate text-xs text-muted">{{ place.address }}</span>
           </span>
         </button>

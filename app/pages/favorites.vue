@@ -14,6 +14,7 @@ const HIGHLIGHT_DURATION_MS = 1600
 const { t } = useI18n()
 const toast = useToast()
 
+const home = ref<Place | null>(null)
 const places = ref<Place[]>([])
 const nextCursor = ref<string | null>(null)
 const hasMore = ref(false)
@@ -22,6 +23,7 @@ const initialLoadError = ref(false)
 const isLoadingMore = ref(false)
 
 const formOpen = ref(false)
+const formHomeOnly = ref(false)
 const isSaving = ref(false)
 const editingPlace = ref<Place | null>(null)
 
@@ -41,6 +43,17 @@ const deleteOpen = computed({
     }
   },
 })
+
+const pendingDeleteName = computed(() => {
+  if (!pendingDelete.value) return ''
+  return pendingDelete.value.isHome ? t('nearHome.form.defaultName') : pendingDelete.value.name
+})
+
+const pendingDeleteMessage = computed(() =>
+  pendingDelete.value?.isHome
+    ? t('places.deleteConfirm.homeMessage')
+    : t('places.deleteConfirm.message'),
+)
 
 function onBeforeLeave(el: Element) {
   const htmlEl = el as HTMLElement
@@ -85,6 +98,7 @@ async function fetchInitialPlaces() {
     const response = await $fetch<FavoritesEnvelope>('/api/favorites', {
       query: { limit: PAGE_LIMIT },
     })
+    home.value = response.home
     places.value = response.data
     hasMore.value = response.metaData.hasMore
     nextCursor.value = response.metaData.nextCursor
@@ -175,13 +189,21 @@ onBeforeUnmount(() => {
   }
 })
 
+function openHomeModal() {
+  editingPlace.value = home.value
+  formHomeOnly.value = true
+  formOpen.value = true
+}
+
 function openAddModal() {
   editingPlace.value = null
+  formHomeOnly.value = false
   formOpen.value = true
 }
 
 function openEditModal(place: Place) {
   editingPlace.value = place
+  formHomeOnly.value = place.isHome
   formOpen.value = true
 }
 
@@ -190,18 +212,28 @@ async function handleSave(payload: PlaceFormPayload) {
   isSaving.value = true
 
   const target = editingPlace.value
+  const isHomeSave = formHomeOnly.value
 
   try {
-    if (target) {
+    if (isHomeSave) {
+      const saved = target
+        ? await $fetch<Place>(`/api/favorites/${target.id}`, {
+            method: 'PATCH',
+            body: payload,
+          })
+        : await $fetch<Place>('/api/favorites', {
+            method: 'POST',
+            body: payload,
+          })
+      home.value = saved
+      flashHighlight(saved.id)
+    }
+    else if (target) {
       const updated = await $fetch<Place>(`/api/favorites/${target.id}`, {
         method: 'PATCH',
         body: payload,
       })
-      places.value = places.value.map((item) => {
-        if (item.id === updated.id) return updated
-        if (updated.isHome && item.isHome) return { ...item, isHome: false }
-        return item
-      })
+      places.value = places.value.map(item => (item.id === updated.id ? updated : item))
       flashHighlight(updated.id)
     }
     else {
@@ -209,10 +241,7 @@ async function handleSave(payload: PlaceFormPayload) {
         method: 'POST',
         body: payload,
       })
-      const base = created.isHome
-        ? places.value.map(item => (item.isHome ? { ...item, isHome: false } : item))
-        : places.value
-      places.value = [created, ...base]
+      places.value = [created, ...places.value]
       flashHighlight(created.id)
     }
     formOpen.value = false
@@ -231,14 +260,19 @@ function requestDelete(place: Place) {
 
 async function confirmDelete() {
   if (!pendingDelete.value || isDeleting.value) return
-  const targetId = pendingDelete.value.id
+  const target = pendingDelete.value
   isDeleting.value = true
 
   try {
-    await $fetch(`/api/favorites/${targetId}`, {
+    await $fetch(`/api/favorites/${target.id}`, {
       method: 'DELETE',
     })
-    places.value = places.value.filter(item => item.id !== targetId)
+    if (target.isHome) {
+      home.value = null
+    }
+    else {
+      places.value = places.value.filter(item => item.id !== target.id)
+    }
     pendingDelete.value = null
   }
   catch {
@@ -290,57 +324,101 @@ async function confirmDelete() {
       />
     </div>
 
-    <div v-else-if="places.length" class="mt-5 flex flex-col gap-3.5 md:mt-6 md:gap-4">
-      <TransitionGroup
-        name="place-list"
-        tag="div"
-        class="relative flex flex-col gap-3.5 md:gap-4"
-        @before-leave="onBeforeLeave"
-      >
+    <div v-else class="mt-5 flex flex-1 flex-col gap-3.5 md:mt-6 md:gap-4">
+      <Transition name="home-slot" mode="out-in">
         <PlaceCard
-          v-for="place in places"
-          :key="place.id"
-          :place="place"
-          :highlighted="highlightedId === place.id"
+          v-if="home"
+          :key="home.id"
+          :place="home"
+          :highlighted="highlightedId === home.id"
           @edit="openEditModal"
           @delete="requestDelete"
         />
-      </TransitionGroup>
+        <article
+          v-else
+          key="home-empty"
+          class="rounded-xl border border-dashed border-default bg-default transition-colors hover:border-accented"
+        >
+          <div class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-4 md:px-5 md:py-4">
+            <div class="flex items-start gap-3.5 sm:min-w-0 sm:flex-1 sm:items-center md:gap-4">
+              <UIcon
+                name="i-lucide-home"
+                class="mt-0.5 size-6 shrink-0 text-primary sm:mt-0 md:size-7"
+              />
+              <div class="min-w-0 flex-1">
+                <h2 class="truncate text-base font-bold text-highlighted md:text-lg">
+                  {{ $t('nearHome.form.defaultName') }}
+                </h2>
+                <p class="mt-0.5 text-sm text-muted md:text-base">
+                  {{ $t('places.homeEmptyHint') }}
+                </p>
+              </div>
+            </div>
+            <UButton
+              icon="i-lucide-plus"
+              variant="outline"
+              color="primary"
+              size="md"
+              class="w-full justify-center sm:w-auto sm:shrink-0"
+              @click="openHomeModal"
+            >
+              {{ $t('places.homeSetupAction') }}
+            </UButton>
+          </div>
+        </article>
+      </Transition>
 
-      <div
-        v-if="isLoadingMore"
-        class="flex items-center justify-center gap-2 py-4 text-sm text-muted"
-        role="status"
-        aria-live="polite"
-      >
-        <UIcon name="i-lucide-loader-circle" class="size-4 animate-spin text-primary" />
-        <span>{{ $t('places.loadingMore') }}</span>
+      <div class="relative flex flex-1 flex-col">
+        <TransitionGroup
+          name="place-list"
+          tag="div"
+          class="relative flex flex-col gap-3.5 md:gap-4"
+          @before-leave="onBeforeLeave"
+        >
+          <PlaceCard
+            v-for="place in places"
+            :key="place.id"
+            :place="place"
+            :highlighted="highlightedId === place.id"
+            @edit="openEditModal"
+            @delete="requestDelete"
+          />
+        </TransitionGroup>
+
+        <div
+          v-if="isLoadingMore"
+          class="flex items-center justify-center gap-2 py-4 text-sm text-muted"
+          role="status"
+          aria-live="polite"
+        >
+          <UIcon name="i-lucide-loader-circle" class="size-4 animate-spin text-primary" />
+          <span>{{ $t('places.loadingMore') }}</span>
+        </div>
+
+        <div
+          v-if="hasMore"
+          ref="sentinelRef"
+          aria-hidden="true"
+          class="h-1 w-full"
+        />
+
+        <Transition name="home-slot">
+          <div v-if="!places.length" class="flex flex-1 items-center justify-center">
+            <AppEmpty
+              icon="i-lucide-bookmark"
+              :title="$t('places.emptyTitle')"
+              :message="$t('places.emptyMessage')"
+            />
+          </div>
+        </Transition>
       </div>
-
-      <div
-        v-if="hasMore"
-        ref="sentinelRef"
-        aria-hidden="true"
-        class="h-1 w-full"
-      />
-    </div>
-
-    <div v-else class="flex flex-1 items-center justify-center py-12">
-      <AppEmpty
-        icon="i-lucide-bookmark"
-        :title="$t('places.emptyTitle')"
-        :message="$t('places.emptyMessage')"
-      >
-        <UButton icon="i-lucide-plus" color="primary" @click="openAddModal">
-          {{ $t('places.add') }}
-        </UButton>
-      </AppEmpty>
     </div>
 
     <PlaceFormModal
       v-model:open="formOpen"
       :place="editingPlace"
       :saving="isSaving"
+      :home-only="formHomeOnly"
       @save="handleSave"
     />
 
@@ -348,8 +426,8 @@ async function confirmDelete() {
       v-model:open="deleteOpen"
       :dismissible="!isDeleting"
       :close="!isDeleting"
-      :title="$t('places.deleteConfirm.title', { name: pendingDelete?.name ?? '' })"
-      :description="$t('places.deleteConfirm.message')"
+      :title="$t('places.deleteConfirm.title', { name: pendingDeleteName })"
+      :description="pendingDeleteMessage"
       :ui="{ title: 'text-lg font-extrabold text-highlighted' }"
     >
       <template #footer>
@@ -379,6 +457,18 @@ async function confirmDelete() {
 </template>
 
 <style scoped>
+.home-slot-enter-active,
+.home-slot-leave-active {
+  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.home-slot-enter-from,
+.home-slot-leave-to {
+  opacity: 0;
+  transform: scale(0.99);
+}
+
 .place-list-move {
   transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -407,6 +497,8 @@ async function confirmDelete() {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .home-slot-enter-active,
+  .home-slot-leave-active,
   .place-list-move,
   .place-list-enter-active,
   .place-list-leave-active {

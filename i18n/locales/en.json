@@ -52,7 +52,9 @@
     "editAria": "Edit {name}",
     "deleteAria": "Delete {name}",
     "emptyTitle": "No saved places yet",
-    "emptyMessage": "Add your home or favorite places to plan trips faster.",
+    "emptyMessage": "Add your frequent places to plan trips faster.",
+    "homeEmptyHint": "Set your address to see the nearest bike stations.",
+    "homeSetupAction": "Set up",
     "poweredByPrefix": "Powered by",
     "loading": "Loading places…",
     "loadingMore": "Loading more places…",
@@ -76,7 +78,6 @@
       "addressSearching": "Searching addresses…",
       "addressNoResults": "No addresses found",
       "addressSearchError": "Couldn't search addresses. Please try again.",
-      "useAsHome": "Use as my home",
       "save": "Save",
       "cancel": "Cancel",
       "errors": {
@@ -88,7 +89,8 @@
     },
     "deleteConfirm": {
       "title": "Delete {name}?",
-      "message": "This address will be removed from your saved places."
+      "message": "This address will be removed from your saved places.",
+      "homeMessage": "You will no longer have a home address set. You can add it again anytime."
     }
   },
   "common": {

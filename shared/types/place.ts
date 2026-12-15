@@ -1,4 +1,5 @@
 export const FAVORITE_MAX_NAME_LENGTH = 120
+export const HOME_DEFAULT_NAME = 'Home'
 
 export interface Place {
   id: string
@@ -18,6 +19,7 @@ export interface FavoriteInput {
 }
 
 export interface FavoritesEnvelope {
+  home: Place | null
   data: Place[]
   metaData: {
     limit: number
