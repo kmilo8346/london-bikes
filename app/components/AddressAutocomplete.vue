@@ -217,7 +217,7 @@ function onFocus() {
   }
 }
 
-function onDocumentPointerDown(event: PointerEvent) {
+function onDocumentClick(event: MouseEvent) {
   const target = event.target as Node | null
   if (containerRef.value && target && !containerRef.value.contains(target)) {
     isOpen.value = false
@@ -225,12 +225,12 @@ function onDocumentPointerDown(event: PointerEvent) {
 }
 
 onMounted(() => {
-  document.addEventListener('pointerdown', onDocumentPointerDown)
+  document.addEventListener('click', onDocumentClick)
 })
 
 onBeforeUnmount(() => {
   cancelPendingSearch()
-  document.removeEventListener('pointerdown', onDocumentPointerDown)
+  document.removeEventListener('click', onDocumentClick)
 })
 </script>
 
