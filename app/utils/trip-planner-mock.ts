@@ -41,6 +41,7 @@ const WALK_DETOUR = 1.3
 const BIKE_DETOUR = 1.25
 const CANDIDATES_PER_END = 4
 const MAX_OPTIONS = 3
+const MAX_WALK_METERS = 1500
 
 function minutes(meters: number, metersPerMinute: number, detour: number): number {
   return Math.max(1, Math.round((meters * detour) / metersPerMinute))
@@ -50,6 +51,7 @@ function nearest(stations: Station[], point: { lat: number; lng: number }, usabl
   return stations
     .filter(s => s.installed && !s.locked && usable(s))
     .map(s => ({ s, d: haversineMeters(point.lat, point.lng, s.lat, s.long) }))
+    .filter(({ d }) => d <= MAX_WALK_METERS)
     .sort((a, b) => a.d - b.d)
     .slice(0, CANDIDATES_PER_END)
     .map(({ s }) => s)
