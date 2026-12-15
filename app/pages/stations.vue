@@ -237,10 +237,12 @@ function scrollStationToTop(stationId: number) {
 function onSelectFromList(station: Station) {
   clearPendingScroll()
   clearIgnoreBounds()
-  ignoreNextBoundsChange = true
-  ignoreBoundsTimer = setTimeout(() => {
-    ignoreNextBoundsChange = false
-  }, 1500)
+  if (!isSearching.value && !isNearHomeActive.value) {
+    ignoreNextBoundsChange = true
+    ignoreBoundsTimer = setTimeout(() => {
+      ignoreNextBoundsChange = false
+    }, 1500)
+  }
   selectedId.value = station.id
   if (sheetSnap.value === 'full') {
     sheetSnap.value = 'half'
