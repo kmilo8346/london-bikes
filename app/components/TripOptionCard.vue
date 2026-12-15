@@ -65,13 +65,6 @@ const segments = computed(() => [
         <span class="rounded-full px-2.5 py-0.5 text-xs font-bold" :class="riskBadge">
           {{ $t(`plan.risk.${option.risk}`) }}
         </span>
-        <span
-          v-if="option.riskCertainty === 'low'"
-          class="inline-flex items-center gap-1 rounded-full bg-elevated px-2.5 py-0.5 text-xs font-semibold text-muted"
-        >
-          <UIcon name="i-lucide-info" class="size-3.5 shrink-0" />
-          {{ $t('plan.lowCertainty') }}
-        </span>
         <span v-if="best" class="rounded-full bg-primary/15 px-2.5 py-0.5 text-xs font-bold text-primary">
           {{ $t('plan.recommended') }}
         </span>
@@ -114,10 +107,6 @@ const segments = computed(() => [
           <p class="mt-0.5 flex items-center gap-1 text-xs text-muted">
             <UIcon name="i-lucide-anchor" class="size-3.5 shrink-0" />
             {{ $t('plan.freeDocksOnArrival', option.estimatedFreeDocks) }}
-          </p>
-          <p v-if="option.riskCertainty === 'low'" class="mt-0.5 flex items-center gap-1 text-xs text-muted">
-            <UIcon name="i-lucide-info" class="size-3.5 shrink-0" />
-            {{ $t('plan.lowCertaintyHint', { occupancy: option.occupancyPercent }) }}
           </p>
         </div>
       </li>

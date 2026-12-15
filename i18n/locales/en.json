@@ -213,8 +213,6 @@
       "medium": "Medium risk",
       "high": "High risk"
     },
-    "lowCertainty": "Low certainty",
-    "lowCertaintyHint": "Based on current occupancy ({occupancy}%), not enough history",
     "walkMinutes": "Walk {n} min",
     "rideMinutes": "Ride {n} min",
     "toPlace": "to {place}",
