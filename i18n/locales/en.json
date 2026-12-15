@@ -13,7 +13,10 @@
     "openMenu": "Open menu",
     "stations": "Stations",
     "plan": "Plan trip",
-    "favorites": "My places"
+    "favorites": "My places",
+    "madeWith": "Made with",
+    "love": "love",
+    "madeBy": "by"
   },
   "nearHome": {
     "title": "Bikes near Home",

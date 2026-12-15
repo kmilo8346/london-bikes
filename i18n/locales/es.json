@@ -13,7 +13,10 @@
     "openMenu": "Abrir menú",
     "stations": "Estaciones",
     "plan": "Planificar viaje",
-    "favorites": "Mis lugares"
+    "favorites": "Mis lugares",
+    "madeWith": "Creado con",
+    "love": "amor",
+    "madeBy": "por"
   },
   "nearHome": {
     "title": "Bicicletas cerca de Casa",
