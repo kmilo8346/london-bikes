@@ -185,6 +185,8 @@ function fitView() {
     map.flyTo({ center: points[0]!, zoom: Math.max(map.getZoom(), 14.5), padding: props.padding, speed: 1.4 })
     return
   }
+  // flyTo keeps its padding on the map; fitBounds would add it on top.
+  map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 })
   const bounds = points.reduce((b, p) => b.extend(p), new maplibregl.LngLatBounds(points[0]!, points[0]!))
   map.fitBounds(bounds, { padding: props.padding, maxZoom: 16, duration: 800 })
 }
