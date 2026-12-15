@@ -334,13 +334,13 @@ onBeforeUnmount(() => {
       <!-- Pick-on-map banner -->
       <div
         v-if="picking"
-        class="absolute inset-x-3 top-3 z-40 flex items-center gap-3 rounded-xl bg-highlighted px-4 py-3 text-inverted shadow-lg md:left-1/2 md:right-auto md:-translate-x-1/2"
+        class="absolute inset-x-3 top-3 z-40 flex items-center gap-3 rounded-xl bg-inverted px-4 py-3 text-inverted shadow-lg md:left-1/2 md:right-auto md:-translate-x-1/2"
       >
         <UIcon name="i-lucide-locate" class="size-5 shrink-0" />
         <p class="flex-1 text-sm font-bold">
           {{ picking === 'origin' ? $t('plan.pickingOrigin') : $t('plan.pickingDestination') }}
         </p>
-        <UButton size="sm" color="neutral" variant="solid" @click="picking = null">
+        <UButton size="sm" color="neutral" variant="outline" class="bg-default text-highlighted hover:bg-elevated" @click="picking = null">
           {{ $t('plan.cancel') }}
         </UButton>
       </div>
