@@ -10,10 +10,10 @@ watch(() => route.fullPath, () => {
 
 const navItems = computed(() => [
   {
-    label: t('nav.nearHome'),
-    icon: 'i-lucide-home',
-    to: '/near-home',
-    active: route.path === '/near-home' || route.path.startsWith('/near-home/')
+    label: t('nav.stations'),
+    icon: 'i-lucide-map',
+    to: '/stations',
+    active: route.path === '/stations' || route.path.startsWith('/stations/')
   },
   {
     label: t('nav.plan'),

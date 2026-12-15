@@ -171,6 +171,7 @@ function handleSaveHome(payload: PlaceFormPayload) {
   viewMode.value = 'near-home'
   selectedId.value = null
   sheetSnap.value = 'half'
+  homeModalOpen.value = false
 }
 
 function setViewMode(mode: ViewMode) {

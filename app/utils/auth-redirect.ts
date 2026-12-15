@@ -1,4 +1,4 @@
-export const DEFAULT_AUTH_REDIRECT = '/near-home'
+export const DEFAULT_AUTH_REDIRECT = '/stations'
 
 export function resolveAuthRedirect(redirect: unknown): string {
   if (typeof redirect !== 'string') return DEFAULT_AUTH_REDIRECT

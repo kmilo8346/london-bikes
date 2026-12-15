@@ -11,7 +11,7 @@
   "nav": {
     "label": "Navegación privada",
     "openMenu": "Abrir menú",
-    "nearHome": "Cerca de Casa",
+    "stations": "Estaciones",
     "plan": "Planificar viaje",
     "favorites": "Mis lugares"
   },
@@ -51,6 +51,17 @@
     "deleteAria": "Eliminar {name}",
     "emptyTitle": "Aún no tienes lugares guardados",
     "emptyMessage": "Añade tu casa o lugares frecuentes para planificar viajes más rápido.",
+    "loading": "Cargando lugares…",
+    "loadingMore": "Cargando más lugares…",
+    "loadErrorTitle": "No pudimos cargar tus lugares",
+    "loadErrorMessage": "Inténtalo de nuevo en unos segundos.",
+    "errors": {
+      "createFailed": "No pudimos guardar el lugar",
+      "updateFailed": "No pudimos actualizar el lugar",
+      "deleteFailed": "No pudimos eliminar el lugar",
+      "loadMoreFailed": "No pudimos cargar más lugares",
+      "tryAgainHint": "Inténtalo de nuevo en unos segundos."
+    },
     "form": {
       "addTitle": "Añadir lugar",
       "editTitle": "Editar lugar",
@@ -67,6 +78,7 @@
       "cancel": "Cancelar",
       "errors": {
         "nameRequired": "Ingresa un nombre para este lugar",
+        "nameTooLong": "El nombre no puede superar los {max} caracteres",
         "addressRequired": "Ingresa una dirección",
         "addressSelectRequired": "Selecciona una dirección de la lista"
       }

@@ -19,8 +19,28 @@ model User {
   updatedAt       DateTime  @updatedAt @map("updated_at")
 
   verificationCodes EmailVerificationCode[]
+  favorites         Favorite[]
 
   @@map("users")
+}
+
+// Saved user places (favorites). At most one row per user has is_home = true,
+// enforced by the partial unique index favorites_user_id_home_unique.
+model Favorite {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  name      String
+  address   String
+  lat       Float
+  long      Float
+  isHome    Boolean  @default(false) @map("is_home")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc), id(sort: Desc)])
+  @@map("favorites")
 }
 
 // One active code per user at a time (signup flow marks the previous ones

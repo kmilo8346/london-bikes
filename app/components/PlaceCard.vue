@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import type { Place } from '#shared/types/place'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   place: Place
-}>()
+  highlighted?: boolean
+}>(), {
+  highlighted: false,
+})
 
 defineEmits<{
   edit: [place: Place]
@@ -14,7 +17,12 @@ const iconName = computed(() => (props.place.isHome ? 'i-lucide-home' : 'i-lucid
 </script>
 
 <template>
-  <article class="rounded-xl border border-default bg-default transition-colors hover:border-accented">
+  <article
+    class="rounded-xl border bg-default transition-[border-color,background-color,box-shadow] duration-500"
+    :class="highlighted
+      ? 'border-primary bg-primary/5 ring-2 ring-primary/20'
+      : 'border-default hover:border-accented'"
+  >
     <div class="flex items-start gap-3.5 p-4 md:items-center md:gap-4 md:px-5 md:py-4">
       <UIcon
         :name="iconName"
