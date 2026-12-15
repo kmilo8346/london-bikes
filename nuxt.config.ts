@@ -9,7 +9,7 @@ export default defineNuxtConfig({
       { code: 'en', name: 'English', file: 'en.json' }
     ],
     detectBrowserLanguage: {
-      useCookie: true,
+      useCookie: false,
       fallbackLocale: 'es'
     }
   },
