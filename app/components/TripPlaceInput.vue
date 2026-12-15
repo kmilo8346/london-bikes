@@ -278,9 +278,10 @@ const leadingIcon = computed(() => {
       v-if="isOpen"
       :id="listboxId"
       role="listbox"
-      class="absolute inset-x-0 top-full z-50 mt-1.5 max-h-[min(24rem,60dvh)] overflow-y-auto rounded-xl border border-default bg-default py-1.5 shadow-xl"
+      class="absolute inset-x-0 top-full z-50 mt-1.5 flex max-h-[min(24rem,60dvh)] flex-col overflow-hidden rounded-xl border border-default bg-default shadow-xl"
     >
-      <template v-if="favoriteMatches.length > 0">
+      <div class="min-h-0 flex-1 overflow-y-auto py-1.5">
+        <template v-if="favoriteMatches.length > 0">
         <p class="px-3.5 pb-1 pt-1.5 text-xs font-bold text-muted">
           {{ $t('plan.myPlaces') }}
         </p>
@@ -348,22 +349,23 @@ const leadingIcon = computed(() => {
       </template>
 
       <div class="mx-3.5 my-1.5 border-t border-default" />
-      <button
-        :id="optionId(options.length - 1)"
-        type="button"
-        role="option"
-        :aria-selected="highlighted === options.length - 1"
-        class="mx-1.5 flex w-[calc(100%-0.75rem)] items-center gap-3 rounded-lg px-2.5 py-2.5 text-left text-sm font-bold text-primary transition-colors"
-        :class="highlighted === options.length - 1 ? 'bg-primary/10' : 'hover:bg-elevated'"
-        @mousedown.prevent
-        @pointermove="highlighted = options.length - 1"
-        @click="choose({ kind: 'map', key: 'map' })"
-      >
-        <UIcon name="i-lucide-locate" class="size-5 shrink-0" />
-        {{ $t('plan.pickOnMap') }}
-      </button>
+        <button
+          :id="optionId(options.length - 1)"
+          type="button"
+          role="option"
+          :aria-selected="highlighted === options.length - 1"
+          class="mx-1.5 flex w-[calc(100%-0.75rem)] items-center gap-3 rounded-lg px-2.5 py-2.5 text-left text-sm font-bold text-primary transition-colors"
+          :class="highlighted === options.length - 1 ? 'bg-primary/10' : 'hover:bg-elevated'"
+          @mousedown.prevent
+          @pointermove="highlighted = options.length - 1"
+          @click="choose({ kind: 'map', key: 'map' })"
+        >
+          <UIcon name="i-lucide-locate" class="size-5 shrink-0" />
+          {{ $t('plan.pickOnMap') }}
+        </button>
+      </div>
 
-      <GoogleMapsAttribution v-if="showGoogleSection" class="mt-1.5 -mb-1.5" />
+      <GoogleMapsAttribution v-if="showGoogleSection" />
     </div>
   </div>
 </template>

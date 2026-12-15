@@ -1,6 +1,6 @@
 <template>
   <div
-    class="sticky bottom-0 flex items-center justify-end gap-1.5 border-t border-default bg-default px-3.5 py-2 text-[11px] text-dimmed select-none"
+    class="flex shrink-0 items-center justify-end gap-1.5 border-t border-default bg-default px-3.5 py-2 text-[11px] text-dimmed select-none"
     :aria-label="$t('plan.poweredByGoogle')"
   >
     <svg
