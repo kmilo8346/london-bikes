@@ -25,6 +25,10 @@ const mode = computed<string>({
   }
 })
 
+useHead({
+  title: () => t(mode.value === 'signup' ? 'seo.pages.signup' : 'seo.pages.login'),
+})
+
 const login = reactive({ email: '', password: '' })
 const signup = reactive({ email: '', password: '', confirmPassword: '' })
 const showPassword = reactive({ login: false, signup: false, confirm: false })

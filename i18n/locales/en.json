@@ -2,6 +2,16 @@
   "app": {
     "title": "London en bici"
   },
+  "seo": {
+    "defaultTitle": "London en bici — Live London bike & dock availability",
+    "description": "Explore Santander Cycles stations across London, check live standard bikes, e-bikes and empty docks, and plan your trip.",
+    "imageAlt": "London en bici: interactive map of Santander Cycles stations and live availability in London",
+    "pages": {
+      "login": "Log in",
+      "signup": "Sign up",
+      "verify": "Verify email"
+    }
+  },
   "header": {
     "enter": "Log in",
     "login": "Log in",
