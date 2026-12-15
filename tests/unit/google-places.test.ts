@@ -6,10 +6,12 @@ import {
 } from '~~/server/services/google-places'
 
 const ORIGINAL_API_KEY = process.env.GOOGLE_MAPS_API_KEY
+const ORIGINAL_API_BASE = process.env.GOOGLE_PLACES_API_BASE
 const ORIGINAL_FETCH = globalThis.fetch
 
 beforeEach(() => {
   process.env.GOOGLE_MAPS_API_KEY = 'test-google-key'
+  delete process.env.GOOGLE_PLACES_API_BASE
 })
 
 afterEach(() => {
@@ -17,6 +19,11 @@ afterEach(() => {
     delete process.env.GOOGLE_MAPS_API_KEY
   } else {
     process.env.GOOGLE_MAPS_API_KEY = ORIGINAL_API_KEY
+  }
+  if (ORIGINAL_API_BASE === undefined) {
+    delete process.env.GOOGLE_PLACES_API_BASE
+  } else {
+    process.env.GOOGLE_PLACES_API_BASE = ORIGINAL_API_BASE
   }
   globalThis.fetch = ORIGINAL_FETCH
   vi.restoreAllMocks()

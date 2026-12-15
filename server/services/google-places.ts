@@ -1,10 +1,14 @@
 import type { AddressSuggestion, ResolvedAddress } from '#shared/types/place'
 
-const PLACES_API_BASE = 'https://places.googleapis.com/v1'
+const DEFAULT_PLACES_API_BASE = 'https://places.googleapis.com/v1'
 const LONDON_CENTER = { latitude: 51.5074, longitude: -0.1278 }
 const LONDON_BIAS_RADIUS_METERS = 30_000
 const REQUEST_TIMEOUT_MS = 10_000
 const PLACE_ID_PATTERN = /^[A-Za-z0-9_-]{1,256}$/
+
+function getPlacesApiBase(): string {
+  return (process.env.GOOGLE_PLACES_API_BASE?.trim() || DEFAULT_PLACES_API_BASE).replace(/\/+$/, '')
+}
 
 export class GooglePlacesError extends Error {
   statusCode: number
@@ -77,7 +81,7 @@ export async function autocompletePlaces(
 
   let res: Response
   try {
-    res = await fetch(`${PLACES_API_BASE}/places:autocomplete`, {
+    res = await fetch(`${getPlacesApiBase()}/places:autocomplete`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -136,7 +140,7 @@ export async function getPlaceDetails(
   }
 
   const query = params.toString()
-  const url = `${PLACES_API_BASE}/places/${encodeURIComponent(placeId)}${query ? `?${query}` : ''}`
+  const url = `${getPlacesApiBase()}/places/${encodeURIComponent(placeId)}${query ? `?${query}` : ''}`
 
   let res: Response
   try {
