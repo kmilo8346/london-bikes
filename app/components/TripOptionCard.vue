@@ -105,7 +105,7 @@ const segments = computed(() => [
             {{ $t('plan.toPlace', { place: option.dropoff.name }) }}
           </p>
           <p class="mt-0.5 flex items-center gap-1 text-xs text-muted">
-            <UIcon name="i-lucide-anchor" class="size-3.5 shrink-0" />
+            <BikeDockIcon class="size-3.5 shrink-0" />
             {{ $t('plan.freeDocksOnArrival', option.estimatedFreeDocks) }}
           </p>
         </div>
