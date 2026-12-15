@@ -102,18 +102,21 @@ function onSearch() {
   runSearch()
 }
 
-watch([origin, destination], ([from, to]) => {
-  if (!from || !to) {
-    searchAbort?.abort()
-    searchAbort = null
-    searching.value = false
-    searchError.value = null
-    trips.value = []
-    selectedTripId.value = null
-    hasSearched.value = false
-    return
-  }
-  if (hasSearched.value) runSearch()
+function samePoint(a: TripPoint | null, b: TripPoint | null): boolean {
+  if (a === b) return true
+  if (!a || !b) return false
+  return a.lat === b.lat && a.lng === b.lng && a.label === b.label
+}
+
+watch([origin, destination], ([from, to], [prevFrom, prevTo]) => {
+  if (samePoint(from, prevFrom) && samePoint(to, prevTo)) return
+  searchAbort?.abort()
+  searchAbort = null
+  searching.value = false
+  searchError.value = null
+  trips.value = []
+  selectedTripId.value = null
+  hasSearched.value = false
 })
 
 function swap() {
