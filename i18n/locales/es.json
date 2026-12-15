@@ -31,6 +31,17 @@
     "deleteAria": "Eliminar {name}",
     "emptyTitle": "Aún no tienes lugares guardados",
     "emptyMessage": "Añade tu casa o lugares frecuentes para planificar viajes más rápido.",
+    "loading": "Cargando lugares…",
+    "loadingMore": "Cargando más lugares…",
+    "loadErrorTitle": "No pudimos cargar tus lugares",
+    "loadErrorMessage": "Inténtalo de nuevo en unos segundos.",
+    "errors": {
+      "createFailed": "No pudimos guardar el lugar",
+      "updateFailed": "No pudimos actualizar el lugar",
+      "deleteFailed": "No pudimos eliminar el lugar",
+      "loadMoreFailed": "No pudimos cargar más lugares",
+      "tryAgainHint": "Inténtalo de nuevo en unos segundos."
+    },
     "form": {
       "addTitle": "Añadir lugar",
       "editTitle": "Editar lugar",

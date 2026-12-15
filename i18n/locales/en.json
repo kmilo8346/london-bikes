@@ -31,6 +31,17 @@
     "deleteAria": "Delete {name}",
     "emptyTitle": "No saved places yet",
     "emptyMessage": "Add your home or favorite places to plan trips faster.",
+    "loading": "Loading places…",
+    "loadingMore": "Loading more places…",
+    "loadErrorTitle": "Couldn't load your places",
+    "loadErrorMessage": "Please try again in a few seconds.",
+    "errors": {
+      "createFailed": "Couldn't save the place",
+      "updateFailed": "Couldn't update the place",
+      "deleteFailed": "Couldn't delete the place",
+      "loadMoreFailed": "Couldn't load more places",
+      "tryAgainHint": "Please try again in a few seconds."
+    },
     "form": {
       "addTitle": "Add place",
       "editTitle": "Edit place",

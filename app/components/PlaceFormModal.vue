@@ -1,14 +1,8 @@
 <script setup lang="ts">
 import type { FormError } from '@nuxt/ui'
-import type { Place, ResolvedAddress } from '#shared/types/place'
+import type { FavoriteInput, Place, ResolvedAddress } from '#shared/types/place'
 
-export interface PlaceFormPayload {
-  name: string
-  address: string
-  isHome: boolean
-  lat: number
-  lng: number
-}
+export type PlaceFormPayload = FavoriteInput
 
 interface PlaceFormState {
   name: string
@@ -18,9 +12,12 @@ interface PlaceFormState {
   lng: number | null
 }
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   place: Place | null
-}>()
+  saving?: boolean
+}>(), {
+  saving: false,
+})
 
 const open = defineModel<boolean>('open', { required: true })
 
@@ -42,6 +39,14 @@ const state = reactive<PlaceFormState>({
 
 const isEditing = computed(() => props.place !== null)
 
+const modalOpen = computed({
+  get: () => open.value,
+  set: (value: boolean) => {
+    if (!value && props.saving) return
+    open.value = value
+  },
+})
+
 watch(open, (isOpen) => {
   addressInputRef.value?.reset()
   if (!isOpen) return
@@ -51,7 +56,8 @@ watch(open, (isOpen) => {
     state.isHome = props.place.isHome
     state.lat = props.place.lat
     state.lng = props.place.lng
-  } else {
+  }
+  else {
     state.name = ''
     state.address = ''
     state.isHome = false
@@ -81,14 +87,15 @@ function validate(formState: PlaceFormState): FormError[] {
   }
   if (!formState.address.trim()) {
     errors.push({ name: 'address', message: t('places.form.errors.addressRequired') })
-  } else if (formState.lat === null || formState.lng === null) {
+  }
+  else if (formState.lat === null || formState.lng === null) {
     errors.push({ name: 'address', message: t('places.form.errors.addressSelectRequired') })
   }
   return errors
 }
 
 function onSubmit() {
-  if (state.lat === null || state.lng === null) return
+  if (props.saving || state.lat === null || state.lng === null) return
   emit('save', {
     name: state.name.trim(),
     address: state.address.trim(),
@@ -96,13 +103,14 @@ function onSubmit() {
     lat: state.lat,
     lng: state.lng,
   })
-  open.value = false
 }
 </script>
 
 <template>
   <UModal
-    v-model:open="open"
+    v-model:open="modalOpen"
+    :dismissible="!saving"
+    :close="!saving"
     :title="isEditing ? $t('places.form.editTitle') : $t('places.form.addTitle')"
     :description="$t('places.form.description')"
     :ui="{ title: 'text-lg font-extrabold text-highlighted', description: 'sr-only' }"
@@ -120,6 +128,7 @@ function onSubmit() {
           <UInput
             v-model="state.name"
             :placeholder="$t('places.form.namePlaceholder')"
+            :disabled="saving"
             size="lg"
             class="w-full"
             @update:model-value="formRef?.clear('name')"
@@ -131,6 +140,7 @@ function onSubmit() {
             ref="addressInputRef"
             v-model="state.address"
             :placeholder="$t('places.form.addressPlaceholder')"
+            :disabled="saving"
             @select="onAddressSelect"
             @clear-selection="onAddressClearSelection"
           />
@@ -139,6 +149,7 @@ function onSubmit() {
         <UCheckbox
           v-model="state.isHome"
           :label="$t('places.form.useAsHome')"
+          :disabled="saving"
           size="sm"
         />
 
@@ -147,14 +158,17 @@ function onSubmit() {
             type="button"
             variant="outline"
             color="neutral"
+            :disabled="saving"
             class="w-full justify-center sm:w-auto"
-            @click="open = false"
+            @click="modalOpen = false"
           >
             {{ $t('places.form.cancel') }}
           </UButton>
           <UButton
             type="submit"
             color="primary"
+            :loading="saving"
+            :disabled="saving"
             class="w-full justify-center sm:w-auto"
           >
             {{ $t('places.form.save') }}

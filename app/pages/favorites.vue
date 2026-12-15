@@ -1,49 +1,154 @@
 <script setup lang="ts">
-import type { Place } from '#shared/types/place'
+import type { FavoritesEnvelope, Place } from '#shared/types/place'
 import type { PlaceFormPayload } from '~/components/PlaceFormModal.vue'
 
 definePageMeta({
   layout: 'private',
-  middleware: 'auth'
+  middleware: 'auth',
 })
 
-// Mockup data (frontend-only, no backend calls yet).
-const places = ref<Place[]>([
-  {
-    id: 'mock-home',
-    name: 'Casa',
-    address: '24 Camden High Street, Londres',
-    isHome: true,
-    lat: 51.539,
-    lng: -0.1426
-  },
-  {
-    id: 'mock-work',
-    name: 'Trabajo',
-    address: '10 Finsbury Square, Londres',
-    isHome: false,
-    lat: 51.5215,
-    lng: -0.0856
-  },
-  {
-    id: 'mock-gym',
-    name: 'Gimnasio',
-    address: '80 Goswell Road, Londres',
-    isHome: false,
-    lat: 51.5246,
-    lng: -0.0984
-  }
-])
+const PAGE_LIMIT = 10
+const ERROR_TOAST_DURATION_MS = 5000
+
+const { t } = useI18n()
+const toast = useToast()
+
+const places = ref<Place[]>([])
+const nextCursor = ref<string | null>(null)
+const hasMore = ref(false)
+const isInitialLoading = ref(true)
+const initialLoadError = ref(false)
+const isLoadingMore = ref(false)
 
 const formOpen = ref(false)
+const isSaving = ref(false)
 const editingPlace = ref<Place | null>(null)
+
 const pendingDelete = ref<Place | null>(null)
+const isDeleting = ref(false)
+
+const sentinelRef = useTemplateRef<HTMLElement>('sentinelRef')
+let observer: IntersectionObserver | null = null
 
 const deleteOpen = computed({
   get: () => pendingDelete.value !== null,
   set: (value: boolean) => {
-    if (!value) pendingDelete.value = null
+    if (!value && !isDeleting.value) {
+      pendingDelete.value = null
+    }
+  },
+})
+
+function showErrorToast(title: string) {
+  toast.add({
+    title,
+    description: t('places.errors.tryAgainHint'),
+    icon: 'i-lucide-circle-alert',
+    color: 'error',
+    duration: ERROR_TOAST_DURATION_MS,
+  })
+}
+
+function appendUniquePlaces(incoming: Place[]) {
+  const existingIds = new Set(places.value.map(item => item.id))
+  const fresh = incoming.filter(item => !existingIds.has(item.id))
+  if (fresh.length > 0) {
+    places.value = [...places.value, ...fresh]
   }
+}
+
+async function fetchInitialPlaces() {
+  isInitialLoading.value = true
+  initialLoadError.value = false
+
+  try {
+    const response = await $fetch<FavoritesEnvelope>('/api/favorites', {
+      query: { limit: PAGE_LIMIT },
+    })
+    places.value = response.data
+    hasMore.value = response.metaData.hasMore
+    nextCursor.value = response.metaData.nextCursor
+  }
+  catch {
+    initialLoadError.value = true
+  }
+  finally {
+    isInitialLoading.value = false
+  }
+
+  await nextTick()
+  setupObserver()
+  checkLoadMoreIfVisible()
+}
+
+async function loadMore() {
+  if (isInitialLoading.value || isLoadingMore.value || !hasMore.value || !nextCursor.value) {
+    return
+  }
+
+  isLoadingMore.value = true
+  let succeeded = false
+  try {
+    const response = await $fetch<FavoritesEnvelope>('/api/favorites', {
+      query: {
+        limit: PAGE_LIMIT,
+        cursor: nextCursor.value,
+      },
+    })
+    appendUniquePlaces(response.data)
+    hasMore.value = response.metaData.hasMore
+    nextCursor.value = response.metaData.nextCursor
+    succeeded = true
+  }
+  catch {
+    showErrorToast(t('places.errors.loadMoreFailed'))
+  }
+  finally {
+    isLoadingMore.value = false
+  }
+
+  if (succeeded) {
+    await nextTick()
+    checkLoadMoreIfVisible()
+  }
+}
+
+function checkLoadMoreIfVisible() {
+  if (!hasMore.value || isLoadingMore.value || !sentinelRef.value) return
+  const rect = sentinelRef.value.getBoundingClientRect()
+  if (rect.top <= window.innerHeight + 120) {
+    loadMore()
+  }
+}
+
+function setupObserver() {
+  observer?.disconnect()
+  observer = null
+
+  if (!sentinelRef.value || typeof IntersectionObserver === 'undefined') return
+
+  observer = new IntersectionObserver(
+    (entries) => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        loadMore()
+      }
+    },
+    { rootMargin: '120px 0px' },
+  )
+  observer.observe(sentinelRef.value)
+}
+
+watch(sentinelRef, () => {
+  setupObserver()
+})
+
+onMounted(() => {
+  fetchInitialPlaces()
+})
+
+onBeforeUnmount(() => {
+  observer?.disconnect()
+  observer = null
 })
 
 function openAddModal() {
@@ -56,37 +161,69 @@ function openEditModal(place: Place) {
   formOpen.value = true
 }
 
-function handleSave(payload: PlaceFormPayload) {
-  const base = payload.isHome
-    ? places.value.map(item => (item.isHome ? { ...item, isHome: false } : item))
-    : places.value
+async function handleSave(payload: PlaceFormPayload) {
+  if (isSaving.value) return
+  isSaving.value = true
 
-  if (editingPlace.value) {
-    const id = editingPlace.value.id
-    places.value = base.map(item =>
-      item.id === id ? { ...item, ...payload } : item
-    )
-    return
-  }
+  const target = editingPlace.value
 
-  places.value = [
-    ...base,
-    {
-      id: `mock-${Date.now()}`,
-      ...payload
+  try {
+    if (target) {
+      const updated = await $fetch<Place>(`/api/favorites/${target.id}`, {
+        method: 'PATCH',
+        body: payload,
+      })
+      places.value = places.value.map((item) => {
+        if (item.id === updated.id) return updated
+        if (updated.isHome && item.isHome) return { ...item, isHome: false }
+        return item
+      })
     }
-  ]
+    else {
+      const created = await $fetch<Place>('/api/favorites', {
+        method: 'POST',
+        body: payload,
+      })
+      const base = created.isHome
+        ? places.value.map(item => (item.isHome ? { ...item, isHome: false } : item))
+        : places.value
+      places.value = [created, ...base]
+    }
+    formOpen.value = false
+  }
+  catch {
+    showErrorToast(target ? t('places.errors.updateFailed') : t('places.errors.createFailed'))
+  }
+  finally {
+    isSaving.value = false
+  }
 }
 
 function requestDelete(place: Place) {
   pendingDelete.value = place
 }
 
-function confirmDelete() {
-  if (!pendingDelete.value) return
-  const id = pendingDelete.value.id
-  places.value = places.value.filter(item => item.id !== id)
-  pendingDelete.value = null
+async function confirmDelete() {
+  if (!pendingDelete.value || isDeleting.value) return
+  const targetId = pendingDelete.value.id
+  isDeleting.value = true
+
+  try {
+    await $fetch(`/api/favorites/${targetId}`, {
+      method: 'DELETE',
+    })
+    places.value = places.value.filter(item => item.id !== targetId)
+    pendingDelete.value = null
+  }
+  catch {
+    showErrorToast(t('places.errors.deleteFailed'))
+  }
+  finally {
+    isDeleting.value = false
+  }
+
+  await nextTick()
+  checkLoadMoreIfVisible()
 }
 </script>
 
@@ -115,13 +252,42 @@ function confirmDelete() {
       </UButton>
     </div>
 
-    <div v-if="places.length" class="mt-5 flex flex-col gap-3.5 md:mt-6 md:gap-4">
+    <div v-if="isInitialLoading" class="flex flex-1 items-center justify-center py-12">
+      <AppLoading :label="$t('places.loading')" />
+    </div>
+
+    <div v-else-if="initialLoadError" class="flex flex-1 items-center justify-center py-12">
+      <AppError
+        :title="$t('places.loadErrorTitle')"
+        :message="$t('places.loadErrorMessage')"
+        @retry="fetchInitialPlaces"
+      />
+    </div>
+
+    <div v-else-if="places.length" class="mt-5 flex flex-col gap-3.5 md:mt-6 md:gap-4">
       <PlaceCard
         v-for="place in places"
         :key="place.id"
         :place="place"
         @edit="openEditModal"
         @delete="requestDelete"
+      />
+
+      <div
+        v-if="isLoadingMore"
+        class="flex items-center justify-center gap-2 py-4 text-sm text-muted"
+        role="status"
+        aria-live="polite"
+      >
+        <UIcon name="i-lucide-loader-circle" class="size-4 animate-spin text-primary" />
+        <span>{{ $t('places.loadingMore') }}</span>
+      </div>
+
+      <div
+        v-if="hasMore"
+        ref="sentinelRef"
+        aria-hidden="true"
+        class="h-1 w-full"
       />
     </div>
 
@@ -140,11 +306,14 @@ function confirmDelete() {
     <PlaceFormModal
       v-model:open="formOpen"
       :place="editingPlace"
+      :saving="isSaving"
       @save="handleSave"
     />
 
     <UModal
       v-model:open="deleteOpen"
+      :dismissible="!isDeleting"
+      :close="!isDeleting"
       :title="$t('places.deleteConfirm.title', { name: pendingDelete?.name ?? '' })"
       :description="$t('places.deleteConfirm.message')"
       :ui="{ title: 'text-lg font-extrabold text-highlighted' }"
@@ -154,6 +323,7 @@ function confirmDelete() {
           <UButton
             variant="outline"
             color="neutral"
+            :disabled="isDeleting"
             class="w-full justify-center sm:w-auto"
             @click="deleteOpen = false"
           >
@@ -161,6 +331,8 @@ function confirmDelete() {
           </UButton>
           <UButton
             color="error"
+            :loading="isDeleting"
+            :disabled="isDeleting"
             class="w-full justify-center sm:w-auto"
             @click="confirmDelete"
           >

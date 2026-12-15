@@ -7,6 +7,23 @@ export interface Place {
   lng: number
 }
 
+export interface FavoriteInput {
+  name: string
+  address: string
+  isHome: boolean
+  lat: number
+  lng: number
+}
+
+export interface FavoritesEnvelope {
+  data: Place[]
+  metaData: {
+    limit: number
+    hasMore: boolean
+    nextCursor: string | null
+  }
+}
+
 export interface AddressSuggestion {
   placeId: string
   mainText: string
