@@ -42,6 +42,12 @@ const deleteOpen = computed({
   },
 })
 
+function onBeforeLeave(el: Element) {
+  const htmlEl = el as HTMLElement
+  htmlEl.style.top = `${htmlEl.offsetTop}px`
+  htmlEl.style.width = `${htmlEl.offsetWidth}px`
+}
+
 function flashHighlight(id: string) {
   if (highlightTimer) {
     clearTimeout(highlightTimer)
@@ -289,6 +295,7 @@ async function confirmDelete() {
         name="place-list"
         tag="div"
         class="relative flex flex-col gap-3.5 md:gap-4"
+        @before-leave="onBeforeLeave"
       >
         <PlaceCard
           v-for="place in places"
