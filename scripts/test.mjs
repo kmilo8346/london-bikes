@@ -4,8 +4,122 @@
 // forces DATABASE_URL to it (never touches dev data), forces SMTP to Mailpit,
 // migrates, starts Nuxt on a free port, runs vitest, then tears down the server.
 import { spawn } from 'node:child_process'
+import http from 'node:http'
 import net from 'node:net'
 import { ensureMailpit, ensurePostgres, LOCAL_URL, MAILPIT_UI_URL, sh, TEST_URL } from './lib/infra.mjs'
+
+const MOCK_GOOGLE_API_KEY = 'test-google-places-key'
+
+function startMockGooglePlacesServer() {
+  return new Promise((resolve, reject) => {
+    const server = http.createServer((req, res) => {
+      const url = new URL(req.url || '/', 'http://127.0.0.1')
+      const apiKey = req.headers['x-goog-api-key']
+
+      if (apiKey !== MOCK_GOOGLE_API_KEY) {
+        res.writeHead(403, { 'content-type': 'application/json' })
+        res.end(JSON.stringify({ error: { message: 'invalid_api_key' } }))
+        return
+      }
+
+      if (req.method === 'POST' && url.pathname === '/places:autocomplete') {
+        let raw = ''
+        req.on('data', (chunk) => { raw += chunk })
+        req.on('end', () => {
+          let body
+          try {
+            body = raw ? JSON.parse(raw) : {}
+          } catch {
+            res.writeHead(400, { 'content-type': 'application/json' })
+            res.end(JSON.stringify({ error: { message: 'invalid_json' } }))
+            return
+          }
+
+          if (body.input === 'upstream-error') {
+            res.writeHead(500, { 'content-type': 'application/json' })
+            res.end(JSON.stringify({ error: { message: 'upstream_failure' } }))
+            return
+          }
+
+          if (body.input === 'no-results') {
+            res.writeHead(200, { 'content-type': 'application/json' })
+            res.end(JSON.stringify({}))
+            return
+          }
+
+          const secondary = body.languageCode === 'en' ? 'London, UK' : 'Londres, Reino Unido'
+          res.writeHead(200, { 'content-type': 'application/json' })
+          res.end(JSON.stringify({
+            suggestions: [
+              {
+                placePrediction: {
+                  placeId: 'ChIJ72FBJSAbdkgRRPnMMmU609o',
+                  text: { text: `24 Camden High Street, ${secondary}` },
+                  structuredFormat: {
+                    mainText: { text: '24 Camden High Street' },
+                    secondaryText: { text: secondary },
+                  },
+                },
+              },
+            ],
+          }))
+        })
+        return
+      }
+
+      if (req.method === 'GET' && url.pathname.startsWith('/places/')) {
+        if (req.headers['x-goog-fieldmask'] !== 'id,formattedAddress,location') {
+          res.writeHead(400, { 'content-type': 'application/json' })
+          res.end(JSON.stringify({ error: { message: 'missing_field_mask' } }))
+          return
+        }
+
+        const placeId = decodeURIComponent(url.pathname.slice('/places/'.length))
+        if (placeId === 'ChIJNotFound') {
+          res.writeHead(404, { 'content-type': 'application/json' })
+          res.end(JSON.stringify({ error: { message: 'not_found' } }))
+          return
+        }
+        if (placeId === 'ChIJUpstreamError') {
+          res.writeHead(500, { 'content-type': 'application/json' })
+          res.end(JSON.stringify({ error: { message: 'upstream_failure' } }))
+          return
+        }
+        if (placeId === 'ChIJInvalidPayload') {
+          res.writeHead(200, { 'content-type': 'application/json' })
+          res.end(JSON.stringify({ id: placeId }))
+          return
+        }
+
+        const lang = url.searchParams.get('languageCode')
+        const formattedAddress = lang === 'en'
+          ? '24 Camden High St, London NW1 0JH, UK'
+          : '24 Camden High St, London NW1 0JH, Reino Unido'
+
+        res.writeHead(200, { 'content-type': 'application/json' })
+        res.end(JSON.stringify({
+          id: placeId,
+          formattedAddress,
+          location: {
+            latitude: 51.535353,
+            longitude: -0.1389629,
+          },
+        }))
+        return
+      }
+
+      res.writeHead(404, { 'content-type': 'application/json' })
+      res.end(JSON.stringify({ error: { message: 'unknown_route' } }))
+    })
+
+    server.on('error', reject)
+    server.listen(0, '127.0.0.1', () => {
+      const addr = server.address()
+      const port = typeof addr === 'object' && addr ? addr.port : 0
+      resolve({ server, baseUrl: `http://127.0.0.1:${port}` })
+    })
+  })
+}
 
 function getFreePort() {
   return new Promise((resolve, reject) => {
@@ -67,11 +181,16 @@ if (!(await isReachable(`${mailpitUrl}/api/v1/info`))) {
   ensureMailpit()
 }
 
-// Force test email delivery to local Mailpit (never SendGrid) and ensure a valid session secret.
+const mockPlaces = await startMockGooglePlacesServer()
+
+// Force test email delivery to local Mailpit (never SendGrid), stub Google Places locally,
+// and ensure a valid session secret.
 const testEnv = {
   ...process.env,
   NODE_ENV: 'test',
   SENDGRID_API_KEY: '',
+  GOOGLE_MAPS_API_KEY: MOCK_GOOGLE_API_KEY,
+  GOOGLE_PLACES_API_BASE: mockPlaces.baseUrl,
   SMTP_HOST: process.env.SMTP_HOST || 'localhost',
   SMTP_PORT: process.env.SMTP_PORT || '1025',
   SMTP_SECURE: 'false',
@@ -127,6 +246,7 @@ try {
   exitCode = 1
 } finally {
   stopServer()
+  mockPlaces.server.close()
 }
 
 process.exit(exitCode)

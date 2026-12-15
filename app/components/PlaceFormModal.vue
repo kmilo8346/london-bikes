@@ -1,11 +1,21 @@
 <script setup lang="ts">
 import type { FormError } from '@nuxt/ui'
-import type { Place } from '#shared/types/place'
+import type { Place, ResolvedAddress } from '#shared/types/place'
 
 export interface PlaceFormPayload {
   name: string
   address: string
   isHome: boolean
+  lat: number
+  lng: number
+}
+
+interface PlaceFormState {
+  name: string
+  address: string
+  isHome: boolean
+  lat: number | null
+  lng: number | null
 }
 
 const props = defineProps<{
@@ -21,44 +31,70 @@ const emit = defineEmits<{
 const { t } = useI18n()
 
 const formRef = useTemplateRef('formRef')
-const state = reactive<PlaceFormPayload>({
+const addressInputRef = useTemplateRef('addressInputRef')
+const state = reactive<PlaceFormState>({
   name: '',
   address: '',
-  isHome: false
+  isHome: false,
+  lat: null,
+  lng: null,
 })
 
 const isEditing = computed(() => props.place !== null)
 
 watch(open, (isOpen) => {
+  addressInputRef.value?.reset()
   if (!isOpen) return
   if (props.place) {
     state.name = props.place.name
     state.address = props.place.address
     state.isHome = props.place.isHome
+    state.lat = props.place.lat
+    state.lng = props.place.lng
   } else {
     state.name = ''
     state.address = ''
     state.isHome = false
+    state.lat = null
+    state.lng = null
   }
   formRef.value?.clear()
 })
 
-function validate(formState: PlaceFormPayload): FormError[] {
+function onAddressSelect(resolved: ResolvedAddress) {
+  state.address = resolved.address
+  state.lat = resolved.lat
+  state.lng = resolved.lng
+  formRef.value?.clear('address')
+}
+
+function onAddressClearSelection() {
+  state.lat = null
+  state.lng = null
+  formRef.value?.clear('address')
+}
+
+function validate(formState: PlaceFormState): FormError[] {
   const errors: FormError[] = []
   if (!formState.name.trim()) {
     errors.push({ name: 'name', message: t('places.form.errors.nameRequired') })
   }
   if (!formState.address.trim()) {
     errors.push({ name: 'address', message: t('places.form.errors.addressRequired') })
+  } else if (formState.lat === null || formState.lng === null) {
+    errors.push({ name: 'address', message: t('places.form.errors.addressSelectRequired') })
   }
   return errors
 }
 
 function onSubmit() {
+  if (state.lat === null || state.lng === null) return
   emit('save', {
     name: state.name.trim(),
     address: state.address.trim(),
-    isHome: state.isHome
+    isHome: state.isHome,
+    lat: state.lat,
+    lng: state.lng,
   })
   open.value = false
 }
@@ -91,12 +127,12 @@ function onSubmit() {
         </UFormField>
 
         <UFormField :label="$t('places.form.addressLabel')" name="address">
-          <UInput
+          <AddressAutocomplete
+            ref="addressInputRef"
             v-model="state.address"
             :placeholder="$t('places.form.addressPlaceholder')"
-            size="lg"
-            class="w-full"
-            @update:model-value="formRef?.clear('address')"
+            @select="onAddressSelect"
+            @clear-selection="onAddressClearSelection"
           />
         </UFormField>
 

@@ -39,12 +39,16 @@
       "namePlaceholder": "Ej. Gimnasio",
       "addressLabel": "Dirección",
       "addressPlaceholder": "Ej. 24 Camden High Street, Londres",
+      "addressSearching": "Buscando direcciones…",
+      "addressNoResults": "No encontramos direcciones",
+      "addressSearchError": "No pudimos buscar direcciones. Intenta de nuevo.",
       "useAsHome": "Usar como mi casa",
       "save": "Guardar",
       "cancel": "Cancelar",
       "errors": {
         "nameRequired": "Ingresa un nombre para este lugar",
-        "addressRequired": "Ingresa una dirección"
+        "addressRequired": "Ingresa una dirección",
+        "addressSelectRequired": "Selecciona una dirección de la lista"
       }
     },
     "deleteConfirm": {

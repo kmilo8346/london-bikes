@@ -73,9 +73,7 @@ function handleSave(payload: PlaceFormPayload) {
     ...base,
     {
       id: `mock-${Date.now()}`,
-      ...payload,
-      lat: 51.5074,
-      lng: -0.1278
+      ...payload
     }
   ]
 }
