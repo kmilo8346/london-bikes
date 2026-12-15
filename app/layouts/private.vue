@@ -12,8 +12,8 @@ const navItems = computed(() => [
   {
     label: t('nav.stations'),
     icon: 'i-lucide-map',
-    to: '/stations',
-    active: route.path === '/stations' || route.path.startsWith('/stations/')
+    to: '/',
+    active: route.path === '/'
   },
   {
     label: t('nav.plan'),

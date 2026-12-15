@@ -1,4 +1,4 @@
-export const DEFAULT_AUTH_REDIRECT = '/stations'
+export const DEFAULT_AUTH_REDIRECT = '/'
 
 export function resolveAuthRedirect(redirect: unknown): string {
   if (typeof redirect !== 'string') return DEFAULT_AUTH_REDIRECT
