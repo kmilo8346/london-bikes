@@ -58,6 +58,7 @@
       "cancel": "Cancel",
       "errors": {
         "nameRequired": "Enter a name for this place",
+        "nameTooLong": "Name must be {max} characters or fewer",
         "addressRequired": "Enter an address",
         "addressSelectRequired": "Select an address from the list"
       }

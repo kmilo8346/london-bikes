@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { FormError } from '@nuxt/ui'
-import type { FavoriteInput, Place, ResolvedAddress } from '#shared/types/place'
+import { FAVORITE_MAX_NAME_LENGTH, type FavoriteInput, type Place, type ResolvedAddress } from '#shared/types/place'
 
 export type PlaceFormPayload = FavoriteInput
 
@@ -82,8 +82,15 @@ function onAddressClearSelection() {
 
 function validate(formState: PlaceFormState): FormError[] {
   const errors: FormError[] = []
-  if (!formState.name.trim()) {
+  const trimmedName = formState.name.trim()
+  if (!trimmedName) {
     errors.push({ name: 'name', message: t('places.form.errors.nameRequired') })
+  }
+  else if (trimmedName.length > FAVORITE_MAX_NAME_LENGTH) {
+    errors.push({
+      name: 'name',
+      message: t('places.form.errors.nameTooLong', { max: FAVORITE_MAX_NAME_LENGTH }),
+    })
   }
   if (!formState.address.trim()) {
     errors.push({ name: 'address', message: t('places.form.errors.addressRequired') })
@@ -128,6 +135,7 @@ function onSubmit() {
           <UInput
             v-model="state.name"
             :placeholder="$t('places.form.namePlaceholder')"
+            :maxlength="FAVORITE_MAX_NAME_LENGTH"
             :disabled="saving"
             size="lg"
             class="w-full"

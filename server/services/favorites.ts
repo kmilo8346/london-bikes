@@ -1,10 +1,10 @@
-import type { FavoriteInput, FavoritesEnvelope, Place } from '#shared/types/place'
+import { FAVORITE_MAX_NAME_LENGTH, type FavoriteInput, type FavoritesEnvelope, type Place } from '#shared/types/place'
 import { usePrisma } from '../database/client'
 import type { Favorite } from '../database/generated/prisma/client'
 
 export const DEFAULT_FAVORITES_LIMIT = 10
 export const MAX_FAVORITES_LIMIT = 50
-const MAX_NAME_LENGTH = 120
+const MAX_NAME_LENGTH = FAVORITE_MAX_NAME_LENGTH
 const MAX_ADDRESS_LENGTH = 300
 
 export class FavoriteServiceError extends Error {

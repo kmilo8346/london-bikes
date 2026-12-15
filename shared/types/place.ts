@@ -1,3 +1,5 @@
+export const FAVORITE_MAX_NAME_LENGTH = 120
+
 export interface Place {
   id: string
   name: string

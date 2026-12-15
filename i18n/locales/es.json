@@ -58,6 +58,7 @@
       "cancel": "Cancelar",
       "errors": {
         "nameRequired": "Ingresa un nombre para este lugar",
+        "nameTooLong": "El nombre no puede superar los {max} caracteres",
         "addressRequired": "Ingresa una dirección",
         "addressSelectRequired": "Selecciona una dirección de la lista"
       }
