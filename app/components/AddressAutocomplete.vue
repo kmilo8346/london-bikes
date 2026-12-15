@@ -23,6 +23,7 @@ const emit = defineEmits<{
 }>()
 
 const { locale, t } = useI18n()
+const listboxId = useId()
 
 const containerRef = useTemplateRef<HTMLElement>('containerRef')
 const suggestions = ref<AddressSuggestion[]>([])
@@ -43,6 +44,15 @@ const showDropdown = computed(
     isOpen.value &&
     (isSearching.value || suggestions.value.length > 0 || searchError.value !== null || hasSearched.value),
 )
+const activeOptionId = computed(() =>
+  showDropdown.value && highlightedIndex.value >= 0 && highlightedIndex.value < suggestions.value.length
+    ? optionId(highlightedIndex.value)
+    : undefined,
+)
+
+function optionId(index: number): string {
+  return `${listboxId}-option-${index}`
+}
 
 function ensureSessionToken(): string {
   if (!sessionToken.value) {
@@ -225,6 +235,8 @@ onBeforeUnmount(() => {
       autocomplete="off"
       role="combobox"
       :aria-expanded="showDropdown"
+      :aria-controls="showDropdown ? listboxId : undefined"
+      :aria-activedescendant="activeOptionId"
       aria-autocomplete="list"
       class="w-full"
       @update:model-value="onInput"
@@ -238,6 +250,7 @@ onBeforeUnmount(() => {
 
     <div
       v-if="showDropdown"
+      :id="listboxId"
       role="listbox"
       class="mt-1.5 max-h-56 w-full overflow-y-auto rounded-xl border border-default bg-default shadow-lg"
     >
@@ -258,6 +271,7 @@ onBeforeUnmount(() => {
       <ul v-else-if="suggestions.length > 0" class="divide-y divide-default py-1">
         <li
           v-for="(suggestion, index) in suggestions"
+          :id="optionId(index)"
           :key="suggestion.placeId"
           role="option"
           :aria-selected="index === highlightedIndex"
