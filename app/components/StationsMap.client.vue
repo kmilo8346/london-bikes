@@ -89,7 +89,10 @@ function rebuildMarkers() {
     el.className = isStationUnavailable(station) ? 'station-pin is-unavailable' : 'station-pin'
     el.setAttribute('aria-label', station.name)
     el.innerHTML = `<span class="station-pin-shape">${BIKE_SVG}</span>`
-    el.addEventListener('click', () => emit('select', station))
+    el.addEventListener('click', (event) => {
+      event.stopPropagation()
+      emit('select', station)
+    })
     markers.set(station.id, new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([station.long, station.lat]).addTo(map))
   }
 }
@@ -135,7 +138,11 @@ function locate() {
   })
 }
 
-defineExpose({ locate, flyTo, flyToLondon })
+function focusStation(id: number) {
+  applySelection(id)
+}
+
+defineExpose({ locate, flyTo, flyToLondon, focusStation })
 
 // Periodic availability reloads deliver the same ids, so pins are rebuilt
 // only when the station set actually changes.

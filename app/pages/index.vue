@@ -34,7 +34,7 @@ const viewMode = ref<ViewMode>('explore')
 const homeModalOpen = ref(false)
 const savingHome = ref(false)
 
-const mapRef = useTemplateRef<{ locate: () => void; flyTo: (lng: number, lat: number, zoom?: number) => void; flyToLondon: (zoom?: number) => void }>('mapRef')
+const mapRef = useTemplateRef<{ locate: () => void, flyTo: (lng: number, lat: number, zoom?: number) => void, flyToLondon: (zoom?: number) => void, focusStation: (id: number) => void }>('mapRef')
 const desktopListRef = useTemplateRef<HTMLElement>('desktopListRef')
 const mobileListRef = useTemplateRef<HTMLElement>('mobileListRef')
 
@@ -250,7 +250,11 @@ function onSelectFromList(station: Station) {
       ignoreNextBoundsChange = false
     }, 1500)
   }
+  const alreadySelected = selectedId.value === station.id
   selectedId.value = station.id
+  if (alreadySelected) {
+    mapRef.value?.focusStation(station.id)
+  }
   if (sheetSnap.value === 'full') {
     sheetSnap.value = 'half'
   }
@@ -258,7 +262,11 @@ function onSelectFromList(station: Station) {
 
 function onSelectFromMap(station: Station) {
   clearIgnoreBounds()
+  const alreadySelected = selectedId.value === station.id
   selectedId.value = station.id
+  if (alreadySelected) {
+    mapRef.value?.focusStation(station.id)
+  }
   if (sheetSnap.value === 'peek') {
     sheetSnap.value = 'half'
   }
