@@ -75,12 +75,12 @@ const segments = computed(() => [
         <template v-for="(seg, i) in segments" :key="seg.key">
           <UIcon v-if="i > 0" name="i-lucide-chevron-right" class="size-3 shrink-0 text-dimmed" />
           <span
-            class="flex items-center justify-center gap-1 rounded-md py-1 text-xs font-bold"
+            class="flex min-w-fit items-center justify-center gap-1 whitespace-nowrap rounded-md px-1.5 py-1 text-xs font-bold"
             :class="seg.bike ? 'bg-primary text-white' : 'bg-elevated text-highlighted'"
             :style="{ flexGrow: Math.max(seg.minutes, 3), flexBasis: 0 }"
           >
             <UIcon :name="seg.bike ? 'i-lucide-bike' : 'i-lucide-footprints'" class="size-3.5 shrink-0" />
-            {{ seg.minutes }}′
+            {{ $t('plan.minutes', { n: seg.minutes }) }}
           </span>
         </template>
       </div>
