@@ -16,9 +16,29 @@
     "favorites": "Mis lugares"
   },
   "nearHome": {
+    "title": "Bicicletas cerca de Casa",
+    "subtitle": "Desde tu ubicación guardada",
     "setup": "Configurar Casa",
     "setupTitle": "Configurar Casa",
-    "back": "Volver a Cerca de Casa"
+    "setupBannerTitle": "Configura tu casa",
+    "setupBannerHint": "Ordena las estaciones por distancia y tiempo a pie desde tu dirección.",
+    "changeHome": "Cambiar Casa",
+    "centerHome": "Centrar en casa",
+    "back": "Volver a Cerca de Casa",
+    "modeNearHome": "Cerca de casa",
+    "modeExplore": "Explorar",
+    "nearest": "Más cercanas",
+    "illustrativeData": "Datos ilustrativos",
+    "expandList": "Expandir lista de estaciones",
+    "collapseList": "Contraer lista de estaciones",
+    "clearSearch": "Limpiar búsqueda",
+    "walkDistance": "{distance} · {minutes} min a pie",
+    "form": {
+      "addTitle": "Configurar casa",
+      "editTitle": "Cambiar casa",
+      "description": "Guarda la dirección de tu casa para ver las estaciones más cercanas.",
+      "defaultName": "Casa"
+    }
   },
   "places": {
     "title": "Mis lugares",

@@ -18,9 +18,15 @@ interface PlaceFormState {
   lng: number | null
 }
 
-const props = defineProps<{
-  place: Place | null
-}>()
+const props = withDefaults(
+  defineProps<{
+    place: Place | null
+    homeOnly?: boolean
+  }>(),
+  {
+    homeOnly: false,
+  },
+)
 
 const open = defineModel<boolean>('open', { required: true })
 
@@ -41,6 +47,15 @@ const state = reactive<PlaceFormState>({
 })
 
 const isEditing = computed(() => props.place !== null)
+const modalTitle = computed(() => {
+  if (props.homeOnly) {
+    return isEditing.value ? t('nearHome.form.editTitle') : t('nearHome.form.addTitle')
+  }
+  return isEditing.value ? t('places.form.editTitle') : t('places.form.addTitle')
+})
+const modalDescription = computed(() =>
+  props.homeOnly ? t('nearHome.form.description') : t('places.form.description'),
+)
 
 watch(open, (isOpen) => {
   addressInputRef.value?.reset()
@@ -48,13 +63,13 @@ watch(open, (isOpen) => {
   if (props.place) {
     state.name = props.place.name
     state.address = props.place.address
-    state.isHome = props.place.isHome
+    state.isHome = props.homeOnly ? true : props.place.isHome
     state.lat = props.place.lat
     state.lng = props.place.lng
   } else {
-    state.name = ''
+    state.name = props.homeOnly ? t('nearHome.form.defaultName') : ''
     state.address = ''
-    state.isHome = false
+    state.isHome = props.homeOnly
     state.lat = null
     state.lng = null
   }
@@ -92,7 +107,7 @@ function onSubmit() {
   emit('save', {
     name: state.name.trim(),
     address: state.address.trim(),
-    isHome: state.isHome,
+    isHome: props.homeOnly ? true : state.isHome,
     lat: state.lat,
     lng: state.lng,
   })
@@ -103,8 +118,8 @@ function onSubmit() {
 <template>
   <UModal
     v-model:open="open"
-    :title="isEditing ? $t('places.form.editTitle') : $t('places.form.addTitle')"
-    :description="$t('places.form.description')"
+    :title="modalTitle"
+    :description="modalDescription"
     :ui="{ title: 'text-lg font-extrabold text-highlighted', description: 'sr-only' }"
   >
     <template #body>
@@ -137,6 +152,7 @@ function onSubmit() {
         </UFormField>
 
         <UCheckbox
+          v-if="!homeOnly"
           v-model="state.isHome"
           :label="$t('places.form.useAsHome')"
           size="sm"
