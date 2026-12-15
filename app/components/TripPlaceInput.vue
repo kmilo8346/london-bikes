@@ -40,7 +40,13 @@ let sessionToken: string | null = null
 let debounceTimer: ReturnType<typeof setTimeout> | null = null
 let abortController: AbortController | null = null
 
+let clearedByTyping = false
+
 watch(() => props.modelValue, (value) => {
+  if (!value && clearedByTyping) {
+    clearedByTyping = false
+    return
+  }
   query.value = value?.label ?? ''
 })
 
@@ -112,7 +118,10 @@ function onInput(value: string) {
   query.value = value
   isOpen.value = true
   highlighted.value = 0
-  if (props.modelValue) emit('update:modelValue', null)
+  if (props.modelValue) {
+    clearedByTyping = true
+    emit('update:modelValue', null)
+  }
   cancelSearch()
   suggestions.value = []
   googleError.value = false
