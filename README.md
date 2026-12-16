@@ -74,62 +74,53 @@ The brief asks for the [TfL `livecyclehireupdates.xml` feed](https://www.tfl.gov
 
 We therefore use the official [`api.tfl.gov.uk/BikePoint`](https://api.tfl.gov.uk/BikePoint) JSON feed instead — it covers every field the brief lists (`id`, `terminalName`, `name`, `lat`, `long`, status flags, bike/dock counts) and additionally exposes a **per-station `modified` timestamp**, which we store on each station and use to snapshot only real changes. It is fetched server-side at most once per minute and snapshotted into Postgres for the risk model.
 
-## Risk model and time estimation
+## Risk model
 
 All risk and trip-scoring logic lives in pure functions inside `server/services/trip-planner.ts` (with Haversine distance in `shared/distance.ts`) so it can be unit-tested without the feed or database (`tests/unit/trip-planner.test.ts`, `tests/unit/distance.test.ts`).
 
-### Distance and ETA assumptions
+**Distance and ETA assumptions:**
+- Straight-line Haversine distance (`<= 1500 m` max walk to a station; trips `< 50 m` rejected as same place).
+- Walking: `80 m/min` (~4.8 km/h) with a `1.3x` detour factor in trip planning (`80 m/min` straight-line in the near-home list). Cycling: `250 m/min` (~15 km/h) with a `1.25x` detour factor. Minimum leg duration is `1 min`, and drop-off ETA is `walkToPickupMinutes + bikeMinutes`.
 
-- **Distance:** Straight-line Haversine distance between coordinates. Stations farther than `1500 m` from the origin or destination are excluded; trips shorter than `50 m` are rejected as same place.
-- **Walking time:** `80 m/min` (~4.8 km/h) with a `1.3x` street-detour multiplier in trip planning (and `80 m/min` straight-line in the near-home station list).
-- **Cycling time:** `250 m/min` (~15 km/h) with a `1.25x` street-detour multiplier.
-- **Minimum leg duration:** `1 minute`. Arrival ETA at a drop-off station is `walkToPickupMinutes + bikeMinutes`.
+**Fill-risk calculation (`assessDropoffRisk`):**
+- **Snapshot projection (`riskCertainty: 'high'`):** Uses `station_snapshot` rows from the last `30 minutes` (`SNAPSHOT_WINDOW_MINUTES = 30`) when at least `2` snapshots span `>= 10 minutes` (`MIN_SNAPSHOT_SPAN_MINUTES = 10`). Because snapshots are deduplicated on `(station_id, captured_at)`, the elapsed denominator includes quiet time up to `now`: `ratePerMin = (currentEmptyDocks - firstEmptyDocks) / elapsedMinutes`. Projects `estimatedFreeDocks = clamp(round(currentEmptyDocks + ratePerMin * etaMinutes), 0, nbDocks)` → **High** (`<= 1`), **Medium** (`2–3`), **Low** (`>= 4`).
+- **Cold-start fallback (`riskCertainty: 'low'`):** Without enough history, falls back to current occupancy → **High** (`>= 85%` occupied or `<= 1` free dock), **Medium** (`>= 65%` or `<= 3` free docks), **Low** otherwise, and flags lower certainty in the UI.
+- **Retention:** Snapshots older than 24 hours are pruned nightly (`snapshots:prune`).
 
-### Fill-risk calculation (`assessDropoffRisk`)
-
-1. **Snapshot projection (`riskCertainty: 'high'`):**
-   - Queries `station_snapshot` rows for each candidate drop-off station over the last `30 minutes` (`SNAPSHOT_WINDOW_MINUTES = 30`).
-   - Requires at least `2` snapshots spanning at least `10 minutes` (`MIN_SNAPSHOT_SPAN_MINUTES = 10`).
-   - Because snapshots are deduplicated on `(station_id, captured_at)` when a station's `modified` timestamp does not change, the elapsed denominator includes any quiet time between the last snapshot and `now`:
-     `ratePerMin = (currentEmptyDocks - firstEmptyDocks) / elapsedMinutes`.
-   - Projects free docks on arrival: `estimatedFreeDocks = clamp(round(currentEmptyDocks + ratePerMin * etaMinutes), 0, nbDocks)`.
-   - Maps the projection to a risk level:
-     - **High:** `<= 1` free dock expected on arrival
-     - **Medium:** `2–3` free docks expected on arrival
-     - **Low:** `>= 4` free docks expected on arrival
-2. **Cold-start fallback (`riskCertainty: 'low'`):**
-   - When there is not enough history (e.g. just after startup or a quiet station with fewer than 2 snapshots in the window), falls back to current occupancy:
-     - **High:** occupancy `>= 85%` or `<= 1` free dock now
-     - **Medium:** occupancy `>= 65%` or `<= 3` free docks now
-     - **Low:** otherwise
-   - The UI flags this estimate as lower certainty.
-3. **Retention:** Snapshots older than 24 hours are pruned nightly (`snapshots:prune`).
-
-### Why this model is reasonable — and its limits
-
-- **Reasonable:** Uses live directional trend (filling vs. emptying) rather than static counts alone, handles deduplicated quiet intervals without inflating the rate, degrades gracefully on cold start, and stays deterministic and fast to test.
-- **Limits:**
-  - **Linear extrapolation:** Assumes the recent fill rate continues steadily; misses sudden commute spikes, train arrivals, or TfL rebalancing trucks.
-  - **Endpoint sensitivity:** Uses the first snapshot in the window and current state, so a single burst right at the start of the window can skew the slope.
-  - **No seasonality or context:** Pruning at 24h prevents time-of-day / day-of-week baselines, and the model ignores weather or local events.
-  - **Approximate ETA:** Straight-line detour factors do not reflect one-way streets, bridges, hills, or traffic lights.
+**Why it is reasonable and where it can be wrong:**
+- **Reasonable:** Uses live directional trend (filling vs. emptying) rather than static counts alone, accounts for deduplicated quiet periods, degrades gracefully on cold start, and stays pure and deterministic to unit-test.
+- **Limits:** Assumes a linear fill rate (misses commute spikes, train arrivals, or TfL rebalancing trucks); relies on first-to-now endpoints (sensitive to a single noisy snapshot); has no multi-day/time-of-day baseline (24h retention) or weather/event context; and depends on approximate Haversine ETAs rather than street-network routing.
 
 ## Decisions, trade-offs, and what was left out
 
 - **No geospatial index / PostGIS (conscious trade-off for time and scale):** All ~800 Santander Cycles stations are fetched from Postgres and filtered/sorted with Haversine in Nitro. At ~800 rows this is fast and keeps the schema simple, though it scales linearly; for larger datasets or viewport-bounded DB queries, PostGIS (`geography(Point)` + GiST index) would be the right upgrade.
-- **Synthetic stair-step routes & constant-speed ETAs instead of a routing API:** Due to time constraints, trip polylines use deterministic stair-step paths (`buildStreetPath`) and ETAs use Haversine + detour constants rather than integrating a real routing engine (OSRM or Google Directions).
+- **Synthetic stair-step routes & constant-speed ETAs instead of a routing API:** Due to time constraints, trip polylines use deterministic stair-step paths (`buildStreetPath`) and ETAs use Haversine + detour constants rather than integrating Google Directions API.
 - **In-process Nitro cron + Postgres lock instead of a dedicated worker:** Running `feed:sync` via `nitro.experimental.tasks` avoids provisioning a separate worker/Redis queue. Concurrency and the 1/min rate limit are enforced in Postgres via a single-row `feed_sync_state` lease (`locked_until` + `next_sync_at`), and writes run as one `jsonb_to_recordset` SQL statement (which also avoided a Prisma 7 memory leak when compiling ~800 queries per minute). A dedicated worker would better isolate background ingestion from web traffic.
-- **Stateless encrypted cookie sessions (`h3` `useSession` + Node `scrypt`):** Simple, zero extra auth dependencies, `httpOnly` / `SameSite=Lax` cookies, trading off instant server-side session revocation before the 7-day expiry.
-- **Pragmatic frontend state:** Pinia manages `auth` (`app/stores/auth.ts`), while explorer, favorites, and trip state live in page components (`index.vue`, `favorites.vue`, `plan.vue`). Faster to ship, at the cost of larger page files and less cross-page state sharing.
-- **Left out / known caveats:** Real turn-by-turn routing, E2E test suite, custom authenticated sending domain for SendGrid (emails may land in spam), and multi-day historical risk modeling.
+- **No E2E test suite (Cypress):** Due to time constraints, coverage relies on unit tests and API integration tests against a real Postgres DB, leaving out browser end-to-end tests.
+- **SendGrid without a verified custom domain:** Production verification emails work through SendGrid, but without an authenticated sending domain they may land in spam.
 
 ## Next steps (2 weeks, 3 developers)
 
-- **End-to-end regression suite (Cypress):** Add Cypress E2E tests in CI covering the core journeys (explore/search, signup/verify/login, home & favorites, trip planning) to lock in the current UX and prevent regressions when iterating quickly—especially with AI-assisted changes.
-- **Real routing & geospatial queries:** Replace synthetic stair-step paths and constant-speed ETAs with a real cycling/walking routing engine (OSRM or Google Directions), and introduce PostGIS + GiST indexes for spatial filtering and nearest-station queries.
-- **Dedicated sync worker & stronger risk model:** Move TfL feed ingestion into a dedicated worker process, retain longer historical aggregates, and upgrade the risk model with time-of-day / day-of-week seasonality and weighted/regression trend estimation.
-- **Frontend modularity:** Break the larger page components (`index.vue`, `favorites.vue`, `plan.vue`) into smaller composables and UI components, and move favorites and active trip state into Pinia stores.
-- **Production readiness, observability & automated triage:** Authenticate a custom sending domain in SendGrid, add structured logging, metrics, and sync/error alerts, and wire an automated triage agent (e.g. a Devin bot/automation monitoring production errors to open fix PRs and notify for human approval).
+### Backlog
+
+1. **AI coding conventions (`AGENTS.md`):** Document clear project conventions and structure guidelines for AI tools to keep generated code consistent and readable.
+2. **Verified SendGrid domain:** Authenticate a custom sending domain so verification emails do not land in spam.
+3. **Observability & Sentry:** Add structured logging, metrics, and production error/sync alerts.
+4. **Automated error triage (Devin bot on Sentry):** Connect Sentry production alerts to a Devin automation/bot that investigates errors, opens fix PRs, and notifies the team for human approval.
+5. **Dedicated TfL sync worker:** Move the periodic feed sync out of the Nitro web server into an independent worker process.
+6. **PostGIS + GiST spatial index:** Replace in-memory Haversine filtering with spatial queries in Postgres.
+7. **Cypress E2E suite in CI:** Cover the core user flows (explore/search, auth/verify, home & favorites, trip planning) to lock in the UX and prevent regressions when iterating quickly with AI.
+8. **Real routing with Google Directions API:** Replace stair-step polylines and constant-speed estimates with real cycling/walking routes, ETAs, and turn-by-turn steps.
+9. **Risk model v2:** Feed real Google Directions ETAs into the projection and add pickup-station risk (chance of running out of bikes while walking to pick up).
+10. **Live trip mode ("Start trip"):** Real-time geolocation tracking with turn-by-turn guidance powered by Google Directions steps.
+
+### 2-week execution plan (Tech Lead + 2 Fullstack devs)
+
+| Role | Week 1 (Days 1–5) | Week 2 (Days 6–10) |
+|---|---|---|
+| **Tech Lead** | AI conventions in `AGENTS.md` (D1) · Verified SendGrid domain (D2) · Observability & Sentry (D3–5) · PR reviews | Devin bot on Sentry with human-in-the-loop PR approval (D6–8) · Final integration, QA & release (D9–10) |
+| **Dev 1 (Fullstack)** | Dedicated TfL sync worker (D1–2) · PostGIS + GiST spatial index (D3–5) | Risk model v2: Google Directions ETAs + pickup-station risk (D6–9) · Integration support (D10) |
+| **Dev 2 (Fullstack)** | Cypress E2E suite in CI to lock in current UX (D1–3) · Google Directions API integration: routes, ETAs & steps (D4–5) | Live "Start trip" mode with geolocation & turn-by-turn guidance (D6–9) · Expand Cypress E2E for new flows (D10) |
 
 ## CI/CD
 
@@ -149,8 +140,8 @@ domain is authenticated.
 
 ## AI usage
 
-Built with Devin (Cognition) as an engineering accelerator. I owned the
-architecture, product decisions, Figma mockups (`DESIGN.md`), task breakdown
-into small PRs, and code/UX review; Devin handled scaffolding, iterative
-implementation, debugging, and writing unit and integration tests under my
-direction.
+Built with **Devin (Cognition)** as part of a structured, human-in-the-loop workflow:
+
+- **Planning & implementation:** I owned the architecture, product decisions, Figma mockups (`DESIGN.md`), and task breakdown into small PRs. Devin assisted with planning, implementation, debugging, and writing unit and integration tests under my direction.
+- **Verification & review:** Devin ran manual browser end-to-end checks and delivered screen recordings for me to review alongside my own manual QA. Every PR was also reviewed by **Devin Review** in addition to GitHub Actions CI.
+- **Automated deploy verification:** Once CI and Devin Review passed, a custom `deploy` skill I built monitored the Railway production deployment and validated that the live app and core flows were working properly.
